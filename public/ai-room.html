@@ -1,0 +1,900 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sam AI Collaboration Room</title>
+  <style>
+    :root {
+      --bg: #ffffff;
+      --bg-alt: #f4f8fc;
+      --card: rgba(255, 255, 255, 0.98);
+      --card-strong: #ffffff;
+      --panel: #f7fafc;
+      --line: rgba(24, 91, 145, 0.12);
+      --line-strong: rgba(24, 91, 145, 0.26);
+      --text: #12324f;
+      --muted: #5e7389;
+      --accent: #18a7b9;
+      --accent-2: #0d4f86;
+      --accent-soft: rgba(24, 167, 185, 0.12);
+      --good: #198754;
+      --warn: #b7791f;
+      --bad: #c94b4b;
+      --focus: rgba(24, 167, 185, 0.14);
+      --shadow: 0 18px 38px rgba(16, 55, 95, 0.1);
+      --glow: none;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Aptos", "Segoe UI Variable", "Trebuchet MS", sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(circle at top left, rgba(24, 167, 185, 0.08), transparent 24%),
+        radial-gradient(circle at top right, rgba(13, 79, 134, 0.08), transparent 20%),
+        linear-gradient(180deg, #ffffff 0%, #f6f9fc 100%);
+    }
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      background:
+        linear-gradient(180deg, rgba(255,255,255,0), rgba(13,79,134,0.03));
+      pointer-events: none;
+    }
+    .wrap { max-width: 1460px; margin: 0 auto; padding: 28px 18px 48px; position: relative; z-index: 1; }
+    .hero, .card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 24px;
+      box-shadow: var(--shadow), var(--glow);
+    }
+    .hero {
+      padding: 28px;
+      background:
+        radial-gradient(circle at 85% 18%, rgba(24, 167, 185, 0.14), transparent 20%),
+        radial-gradient(circle at 8% 8%, rgba(13, 79, 134, 0.12), transparent 24%),
+        var(--card-strong);
+    }
+    .hero-top {
+      display: grid;
+      grid-template-columns: minmax(260px, 420px) 1fr auto;
+      gap: 22px;
+      align-items: center;
+    }
+    .brand-lockup {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      padding: 6px 0;
+    }
+    .brand-mark {
+      width: 148px;
+      height: 103px;
+      object-fit: contain;
+      filter: drop-shadow(0 14px 20px rgba(13, 79, 134, 0.14));
+    }
+    .brand-copy small,
+    .eyebrow {
+      display: inline-block;
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.14em;
+      color: var(--accent-2);
+      font-weight: 700;
+    }
+    .brand-copy strong {
+      display: block;
+      margin-top: 4px;
+      font-size: 2rem;
+      letter-spacing: -0.05em;
+      color: var(--accent-2);
+    }
+    .brand-copy span {
+      display: block;
+      color: var(--muted);
+      font-size: 0.95rem;
+      margin-top: 4px;
+    }
+    .hero-sam {
+      position: relative;
+      align-self: end;
+      justify-self: end;
+      width: 349px;
+      min-width: 349px;
+      padding: 0;
+    }
+    .hero-sam img {
+      display: block;
+      width: 100%;
+      height: auto;
+      object-fit: contain;
+      image-rendering: auto;
+      filter:
+        contrast(1.06)
+        saturate(1.04)
+        drop-shadow(0 18px 18px rgba(13, 79, 134, 0.12));
+    }
+    h1, h2, h3 { margin: 0 0 10px; }
+    h1 {
+      font-size: clamp(2.3rem, 4vw, 3.6rem);
+      line-height: 0.92;
+      letter-spacing: -0.05em;
+      max-width: 11ch;
+    }
+    h2 {
+      font-size: 1rem;
+      letter-spacing: 0.02em;
+      text-transform: uppercase;
+      color: var(--accent-2);
+    }
+    h3 { font-size: 0.96rem; }
+    p { margin: 6px 0; color: var(--muted); line-height: 1.5; }
+    .hero-meta, .actions, .agent-chip-row { display: flex; flex-wrap: wrap; gap: 10px; }
+    .hero-meta { margin-top: 18px; }
+    .pill, .agent-chip {
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: #ffffff;
+      padding: 8px 12px;
+      font-size: 0.88rem;
+      color: var(--accent-2);
+    }
+    .pill:hover, .agent-chip:hover, .card:hover {
+      border-color: var(--line-strong);
+      transform: translateY(-1px);
+      transition: transform 140ms ease, border-color 140ms ease, box-shadow 140ms ease;
+    }
+    .stats, .command-bar, .live-wall, .ops-grid, .grid-2 { display: grid; gap: 16px; }
+    .stats { grid-template-columns: repeat(4, minmax(0, 1fr)); margin-top: 22px; }
+    .command-bar { grid-template-columns: 1.25fr 1fr 1fr; margin-top: 18px; }
+    .live-wall, .ops-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: 18px; align-items: start; }
+    .grid-2 { grid-template-columns: 1fr 1fr; gap: 12px; }
+    .stack { display: grid; gap: 16px; }
+    .card { padding: 18px; position: relative; overflow: hidden; }
+    .card::after {
+      content: "";
+      position: absolute;
+      inset: 0 auto auto 0;
+      width: 100%;
+      height: 1px;
+      background: linear-gradient(90deg, rgba(110, 231, 200, 0.55), rgba(94, 160, 255, 0.05));
+      pointer-events: none;
+    }
+    .stat {
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      background: linear-gradient(180deg, #ffffff, #f5f9fc);
+      padding: 14px;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.7);
+    }
+    .stat span {
+      display: inline-block;
+      color: var(--muted);
+      text-transform: uppercase;
+      font-size: 0.78rem;
+      letter-spacing: 0.08em;
+    }
+    .stat strong {
+      display: block;
+      font-size: 2rem;
+      margin-top: 8px;
+      color: var(--accent-2);
+      letter-spacing: -0.05em;
+    }
+    label { display: block; margin-bottom: 6px; color: var(--muted); font-size: 0.82rem; text-transform: uppercase; letter-spacing: 0.06em; }
+    input, select, textarea {
+      width: 100%;
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      background: #ffffff;
+      color: var(--text);
+      padding: 11px 13px;
+      font: inherit;
+    }
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: var(--accent-2);
+      box-shadow: 0 0 0 4px var(--focus);
+    }
+    textarea { min-height: 102px; resize: vertical; }
+    .actions { margin-top: 14px; }
+    button {
+      border: 1px solid rgba(110, 231, 200, 0.5);
+      border-radius: 999px;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: #ffffff;
+      padding: 10px 16px;
+      cursor: pointer;
+      font: inherit;
+      font-weight: 700;
+      box-shadow: 0 10px 24px rgba(17, 112, 109, 0.24);
+    }
+    button.approve { background: linear-gradient(135deg, #5ee17c, #43c96d); border-color: #43c96d; color: #082011; }
+    button.deny { background: linear-gradient(135deg, #ff8b7a, #ff6a61); border-color: #ff6a61; color: #250806; }
+    .list, .mini-list, .chat-thread { display: grid; gap: 10px; margin-top: 12px; }
+    .list, .chat-thread { max-height: 520px; overflow: auto; padding-right: 4px; }
+    .entry, .mini-entry, .chat-bubble {
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      background: var(--panel);
+      padding: 12px;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.03);
+    }
+    .entry-header { display: flex; justify-content: space-between; gap: 10px; }
+    .entry-meta, .chat-meta { color: var(--muted); font-size: 0.8rem; margin-top: 4px; }
+    .mini-entry strong { display: block; margin-bottom: 6px; font-size: 0.92rem; }
+    .chat-bubble.outgoing { background: rgba(13, 79, 134, 0.09); }
+    .chat-bubble.incoming { background: rgba(24, 167, 185, 0.08); }
+    .tag {
+      display: inline-block;
+      margin-top: 8px;
+      margin-right: 8px;
+      padding: 4px 8px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent-2);
+      font-size: 0.78rem;
+    }
+    .status-open { color: var(--warn); }
+    .status-active, .status-done, .status-approved { color: var(--good); }
+    .status-denied { color: var(--bad); }
+    .protocol { margin: 10px 0 0; padding-left: 18px; color: var(--muted); }
+    .empty { color: var(--muted); font-style: italic; }
+    .live-dot {
+      display: inline-block;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--good);
+      margin-right: 8px;
+      box-shadow: 0 0 0 6px rgba(25, 135, 84, 0.12);
+    }
+    .mono { font-family: Consolas, "Courier New", monospace; font-size: 0.82rem; }
+    .quick-start {
+      margin-top: 16px;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      background: linear-gradient(135deg, rgba(24, 167, 185, 0.08), rgba(13, 79, 134, 0.04));
+      padding: 16px;
+    }
+    .quick-start strong {
+      display: block;
+      margin-bottom: 8px;
+      color: var(--accent-2);
+      font-size: 0.95rem;
+      letter-spacing: 0.03em;
+    }
+    .quick-start ol {
+      margin: 0;
+      padding-left: 18px;
+      color: var(--muted);
+      line-height: 1.55;
+    }
+    .status-connected, .status-ready { color: var(--good); }
+    .status-disconnected, .status-degraded { color: var(--warn); }
+    @media (max-width: 1180px) {
+      .hero-top { grid-template-columns: 1fr; }
+      .hero-sam { justify-self: start; }
+      .command-bar, .live-wall, .ops-grid { grid-template-columns: 1fr; }
+      .stats { grid-template-columns: 1fr 1fr; }
+    }
+    @media (max-width: 640px) {
+      .grid-2, .stats { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <section class="hero">
+      <div class="hero-top">
+        <div class="brand-lockup">
+          <img class="brand-mark" src="/branding/ram-logo-clean.png" alt="RAM Software and Development logo" />
+          <div class="brand-copy">
+            <small>RAM Software &amp; Development</small>
+            <strong>Collab Room AI Sam</strong>
+            <span>Operator control room for ChatGPT, Gemini, and Claud.</span>
+          </div>
+        </div>
+        <div>
+          <span class="eyebrow">AI Coordination Workspace</span>
+          <h1>Collab Room AI Sam</h1>
+          <p>Manage tasks, approvals, messaging, and live status for all three AI agents in one clear branded workspace.</p>
+        </div>
+        <div class="hero-sam">
+          <img src="/branding/sam-banner.png" alt="Sam promotional character render" />
+        </div>
+      </div>
+      <div class="hero-meta">
+        <span class="pill" id="roomName">Loading room...</span>
+        <span class="pill" id="roomUpdated">Updated: -</span>
+        <span class="pill" id="orchestrationHealth">Orchestration: checking...</span>
+        <span class="pill"><span class="live-dot"></span>Live refresh every 3 seconds</span>
+        <a class="pill" href="/dashboard.html" style="text-decoration:none; color:inherit;">Operator Dashboard</a>
+        <a class="pill" href="/productivity.html" style="text-decoration:none; color:inherit;">Productivity Console</a>
+      </div>
+      <div class="stats">
+        <div class="stat"><span>Agents</span><strong id="agentCount">0</strong></div>
+        <div class="stat"><span>Messages</span><strong id="messageCount">0</strong></div>
+        <div class="stat"><span>Tasks</span><strong id="taskCount">0</strong></div>
+        <div class="stat"><span>Pending Approvals</span><strong id="approvalCount">0</strong></div>
+      </div>
+      <div class="quick-start">
+        <strong>Quick Start</strong>
+        <ol>
+          <li>Confirm the top status says all 3 agents are ready.</li>
+          <li>Use `Send To All Active Agents` for one shared request.</li>
+          <li>Use `Assign Task` when one AI should own a specific part.</li>
+          <li>Use the live boxes below to see chat, tasks, and approvals for each AI.</li>
+        </ol>
+      </div>
+    </section>
+
+    <section class="command-bar">
+      <article class="card">
+        <h2>Send A Direct AI Message</h2>
+        <div class="grid-2">
+          <div><label for="conversationFrom">From Agent</label><select id="conversationFrom"></select></div>
+          <div><label for="conversationTo">To Agent</label><select id="conversationTo"></select></div>
+        </div>
+        <label for="conversationRequestedBy" style="margin-top:10px;">Requested By</label>
+        <input id="conversationRequestedBy" value="Operator" />
+        <label for="conversationBody" style="margin-top:10px;">Instruction</label>
+        <textarea id="conversationBody" placeholder="Tell one AI what to say or do with another."></textarea>
+        <div class="actions"><button id="sendConversation">Send Agent Message</button></div>
+      </article>
+
+      <article class="card">
+        <h2>Assign One AI A Task</h2>
+        <label for="assignOwner">Assign To</label>
+        <select id="assignOwner"></select>
+        <label for="assignRoleContext" style="margin-top:10px;">Role Context</label>
+        <input id="assignRoleContext" placeholder="planner, reviewer, builder, verifier" />
+        <label for="assignTitle" style="margin-top:10px;">Task Title</label>
+        <input id="assignTitle" placeholder="Review memory edge cases" />
+        <label for="assignDescription" style="margin-top:10px;">Task Details</label>
+        <textarea id="assignDescription" placeholder="Describe the exact work for this AI."></textarea>
+        <div class="grid-2">
+          <div><label for="assignPriority">Priority</label><select id="assignPriority"><option value="high">high</option><option value="medium" selected>medium</option><option value="low">low</option></select></div>
+          <div><label for="assignStatus">Initial Status</label><select id="assignStatus"><option value="open" selected>open</option><option value="active">active</option><option value="done">done</option></select></div>
+        </div>
+        <div class="actions"><button id="assignTask">Assign Task</button></div>
+      </article>
+
+      <article class="card">
+        <h2>Send One Request To All 3</h2>
+        <label for="dispatchAuthor">Sender</label>
+        <input id="dispatchAuthor" value="Operator" />
+        <label for="dispatchPriority" style="margin-top:10px;">Priority</label>
+        <select id="dispatchPriority"><option value="high" selected>high</option><option value="medium">medium</option><option value="low">low</option></select>
+        <label for="dispatchBody" style="margin-top:10px;">Request</label>
+        <textarea id="dispatchBody" placeholder="Tell all active agents to work together on one outcome."></textarea>
+        <div class="agent-chip-row" id="dispatchTargets"></div>
+        <div class="actions"><button id="dispatchAll">Send To All Active Agents</button></div>
+      </article>
+    </section>
+
+    <section class="live-wall" id="agentLiveGrid"></section>
+
+    <section class="ops-grid">
+      <div class="stack">
+        <article class="card">
+          <h2>Approvals</h2>
+          <div class="list" id="approvalList"></div>
+        </article>
+        <article class="card">
+          <h2>Create Approval Request</h2>
+          <label for="approvalAgent">Agent</label>
+          <select id="approvalAgent"></select>
+          <label for="approvalTitle" style="margin-top:10px;">Title</label>
+          <input id="approvalTitle" placeholder="Install package or access external service" />
+          <label for="approvalDetails" style="margin-top:10px;">Details</label>
+          <textarea id="approvalDetails" placeholder="Explain why approval is needed."></textarea>
+          <div class="actions"><button id="createApproval">Create Approval Request</button></div>
+        </article>
+      </div>
+
+      <div class="stack">
+        <article class="card"><h2>Task Board</h2><div class="list" id="taskList"></div></article>
+        <article class="card"><h2>Message Feed</h2><div class="list" id="messageList"></div></article>
+      </div>
+
+      <div class="stack">
+        <article class="card"><h2>Live Activity</h2><div class="list" id="activityList"></div></article>
+        <article class="card">
+          <h2>Room Setup</h2>
+          <p id="roomPurpose">Loading purpose...</p>
+          <ol class="protocol" id="protocolList"></ol>
+          <label for="agentName" style="margin-top:10px;">Agent Name</label>
+          <input id="agentName" placeholder="ChatGPT, Gemini, Claud, etc." />
+          <label for="agentRole" style="margin-top:10px;">Role</label>
+          <input id="agentRole" placeholder="reviewer, planner, builder" />
+          <label for="agentStatus" style="margin-top:10px;">Status</label>
+          <select id="agentStatus"><option value="active">active</option><option value="idle">idle</option><option value="paused">paused</option></select>
+          <label for="agentNotes" style="margin-top:10px;">Notes</label>
+          <textarea id="agentNotes" placeholder="What this AI is good at."></textarea>
+          <div class="actions"><button id="saveAgent">Save Agent</button></div>
+          <div class="mini-list">
+            <div class="mini-entry">
+              <strong>Agent Connection</strong>
+              <label for="runtimeAgent" style="margin-top:8px;">Agent</label>
+              <select id="runtimeAgent"></select>
+              <div class="grid-2" style="margin-top:10px;">
+                <div>
+                  <label for="runtimeConnectionMode">How It Connects</label>
+                  <select id="runtimeConnectionMode">
+                    <option value="workspace">workspace</option>
+                    <option value="api">api</option>
+                    <option value="manual">manual</option>
+                  </select>
+                </div>
+                <div>
+                  <label for="runtimeBridgeStatus">Connection Status</label>
+                  <select id="runtimeBridgeStatus">
+                    <option value="connected">connected</option>
+                    <option value="disconnected">disconnected</option>
+                    <option value="degraded">degraded</option>
+                  </select>
+                </div>
+              </div>
+              <label for="runtimeEndpoint" style="margin-top:10px;">Where It Is Running</label>
+              <input id="runtimeEndpoint" placeholder="VS Code chat, Claude terminal, local adapter URL, etc." />
+              <div class="grid-2" style="margin-top:10px;">
+                <div>
+                  <label for="runtimeApiConfigured">Ready For Room Work</label>
+                  <select id="runtimeApiConfigured">
+                    <option value="true">true</option>
+                    <option value="false" selected>false</option>
+                  </select>
+                </div>
+                <div>
+                  <label for="runtimePermissionsMode">Permissions</label>
+                  <select id="runtimePermissionsMode">
+                    <option value="manual">manual</option>
+                    <option value="auto-approved">auto-approved</option>
+                    <option value="review-required">review-required</option>
+                  </select>
+                </div>
+              </div>
+              <div class="actions">
+                <button id="saveRuntime">Save Connection</button>
+                <button id="sendHeartbeat">Mark Alive</button>
+              </div>
+            </div>
+            <div class="mini-entry">
+              <strong>Runtime</strong>
+              <div>Browser UI: <span class="mono">http://localhost:8017/ai-room.html</span></div>
+              <div>Backend: local Node.js server launched from Command Prompt.</div>
+              <div>Storage: <span class="mono">sam-backend/data/collab-room-state.json</span></div>
+            </div>
+          </div>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const state = { roomId: null, room: null, health: null, autoRefreshHandle: null };
+
+    function escapeHtml(value) {
+      return String(value || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+    }
+
+    async function callApi(url, options) {
+      const response = await fetch(url, options);
+      const json = await response.json();
+      if (!response.ok || json.ok === false) {
+        throw new Error(json.error || `Request failed: ${response.status}`);
+      }
+      return json;
+    }
+
+    function renderHealth(health) {
+      state.health = health;
+      const pill = document.getElementById("orchestrationHealth");
+      if (!health) {
+        pill.textContent = "Orchestration: unavailable";
+        return;
+      }
+      if (health.orchestrationReady) {
+        pill.textContent = `All 3 ready (${health.readyAgents}/${health.totalAgents})`;
+        return;
+      }
+      pill.textContent = `Waiting on agents (${health.readyAgents}/${health.totalAgents} ready)`;
+    }
+
+    function renderSelectOptions(selectId, agents) {
+      const select = document.getElementById(selectId);
+      const currentValue = select.value;
+      select.innerHTML = agents.map((agent) =>
+        `<option value="${escapeHtml(agent.id)}">${escapeHtml(agent.name)} (${escapeHtml(agent.role || "agent")})</option>`
+      ).join("");
+      if (currentValue && agents.some((agent) => agent.id === currentValue)) {
+        select.value = currentValue;
+      }
+    }
+
+    function resolveAgentName(agentId) {
+      const agent = (state.room?.agents || []).find((entry) => entry.id === agentId);
+      return agent ? agent.name : agentId || "unassigned";
+    }
+
+    function findAgent(agentId) {
+      return (state.room?.agents || []).find((entry) => entry.id === agentId) || null;
+    }
+
+    function populateRuntimeForm(agentId) {
+      const agent = findAgent(agentId);
+      if (!agent) {
+        return;
+      }
+      const runtime = agent.runtime || {};
+      document.getElementById("runtimeAgent").value = agent.id;
+      document.getElementById("runtimeConnectionMode").value = runtime.connectionMode || "workspace";
+      document.getElementById("runtimeBridgeStatus").value = runtime.bridgeStatus || "disconnected";
+      document.getElementById("runtimeEndpoint").value = runtime.endpoint || "";
+      document.getElementById("runtimeApiConfigured").value = String(Boolean(runtime.apiConfigured));
+      document.getElementById("runtimePermissionsMode").value = runtime.permissionsMode || "manual";
+    }
+
+    function renderProtocol(room) {
+      document.getElementById("roomName").textContent = room.name;
+      document.getElementById("roomPurpose").textContent = room.purpose;
+      document.getElementById("roomUpdated").textContent = `Updated: ${room.updatedAt || "-"}`;
+      document.getElementById("protocolList").innerHTML = (room.protocol || []).map((entry) => `<li>${escapeHtml(entry)}</li>`).join("");
+    }
+
+    function renderDispatchTargets(room) {
+      const targets = (room.agents || []).filter((agent) => agent.status !== "paused");
+      document.getElementById("dispatchTargets").innerHTML = targets.map((agent) =>
+        `<span class="agent-chip">${escapeHtml(agent.name)} | ${escapeHtml(agent.role || "agent")}</span>`
+      ).join("");
+    }
+
+    function renderAgentLiveBoxes(room) {
+      const agents = (room.agents || []).filter((agent) => agent.status !== "paused");
+      const grid = document.getElementById("agentLiveGrid");
+      if (agents.length === 0) {
+        grid.innerHTML = "";
+        return;
+      }
+      grid.innerHTML = agents.map((agent) => {
+        const tasks = (room.tasks || []).filter((task) => task.ownerAgentId === agent.id).slice(0, 3);
+        const approvals = (room.approvals || []).filter((approval) => approval.agentId === agent.id || approval.agentName === agent.name).slice(0, 2);
+        const activity = (room.activity || []).filter((item) => item.actorName === agent.name).slice(0, 4);
+        const conversations = (room.conversations || []).filter((entry) => entry.fromAgentId === agent.id || entry.toAgentId === agent.id).slice(0, 8);
+        return `
+          <article class="card">
+            <div class="entry-header">
+              <div>
+                <h2>${escapeHtml(agent.name)}</h2>
+                <div class="entry-meta">${escapeHtml(agent.role || "agent")} | ${escapeHtml(agent.status || "active")}</div>
+              </div>
+              <span class="tag">last seen ${escapeHtml(agent.lastSeenAt || "-")}</span>
+            </div>
+            <p>${escapeHtml(agent.notes || "No notes yet.")}</p>
+            <div class="mini-list">
+              <div class="mini-entry">
+                <strong>Live Chat</strong>
+                ${conversations.length > 0 ? `<div class="chat-thread">${conversations.map((entry) => {
+                  const outgoing = entry.fromAgentId === agent.id;
+                  const counterpart = outgoing ? entry.toAgentName : entry.fromAgentName;
+                  const direction = outgoing ? "To" : "From";
+                  return `<div class="chat-bubble ${outgoing ? "outgoing" : "incoming"}"><span class="chat-meta">${direction}: ${escapeHtml(counterpart)} | ${escapeHtml(entry.createdAt || "-")}</span>${escapeHtml(entry.body || "")}</div>`;
+                }).join("")}</div>` : '<div class="empty">No direct chat yet.</div>'}
+              </div>
+              <div class="mini-entry">
+                <strong>Connection</strong>
+                <div>mode: ${escapeHtml(agent.runtime?.connectionMode || "workspace")}</div>
+                <div>status: <span class="status-${escapeHtml(agent.runtime?.bridgeStatus || "open")}">${escapeHtml(agent.runtime?.bridgeStatus || "disconnected")}</span></div>
+                <div>ready for room work: ${escapeHtml(String(Boolean(agent.runtime?.apiConfigured)))}</div>
+                <div>permissions: ${escapeHtml(agent.runtime?.permissionsMode || "manual")}</div>
+                ${agent.runtime?.endpoint ? `<div class="entry-meta">${escapeHtml(agent.runtime.endpoint)}</div>` : ""}
+              </div>
+              <div class="mini-entry">
+                <strong>Current Tasks</strong>
+                ${tasks.length > 0 ? tasks.map((task) => `<div>${escapeHtml(task.title)} <span class="status-${escapeHtml(task.status)}">(${escapeHtml(task.status)})</span></div>`).join("") : '<div class="empty">No assigned tasks.</div>'}
+              </div>
+              <div class="mini-entry">
+                <strong>Live Activity</strong>
+                ${activity.length > 0 ? activity.map((item) => `<div>${escapeHtml(item.summary)}</div>`).join("") : '<div class="empty">No recent activity.</div>'}
+              </div>
+              <div class="mini-entry">
+                <strong>Approvals</strong>
+                ${approvals.length > 0 ? approvals.map((approval) => `<div>${escapeHtml(approval.title)} <span class="status-${escapeHtml(approval.status)}">(${escapeHtml(approval.status)})</span></div>`).join("") : '<div class="empty">No approval requests.</div>'}
+              </div>
+            </div>
+          </article>
+        `;
+      }).join("");
+    }
+
+    function renderTasks(room) {
+      const tasks = room.tasks || [];
+      document.getElementById("taskCount").textContent = String(tasks.length);
+      document.getElementById("taskList").innerHTML = tasks.length > 0 ? tasks.map((task) => `
+        <div class="entry">
+          <div class="entry-header">
+            <div>
+              <h3>${escapeHtml(task.title)}</h3>
+              <div class="entry-meta">Owner: ${escapeHtml(resolveAgentName(task.ownerAgentId))} | Updated: ${escapeHtml(task.updatedAt || "-")}</div>
+            </div>
+            <div class="status-${escapeHtml(task.status)}">${escapeHtml(task.status)}</div>
+          </div>
+          <p>${escapeHtml(task.description || "No description provided.")}</p>
+          <span class="tag">priority: ${escapeHtml(task.priority || "medium")}</span>
+          ${task.dispatchId ? `<span class="tag mono">dispatch: ${escapeHtml(task.dispatchId)}</span>` : ""}
+        </div>
+      `).join("") : '<div class="empty">No tasks yet.</div>';
+    }
+
+    function renderMessages(room) {
+      const messages = room.messages || [];
+      document.getElementById("messageCount").textContent = String(messages.length);
+      document.getElementById("messageList").innerHTML = messages.length > 0 ? messages.map((message) => `
+        <div class="entry">
+          <div class="entry-header">
+            <div>
+              <h3>${escapeHtml(message.authorName || "Unknown agent")}</h3>
+              <div class="entry-meta">${escapeHtml(message.type || "note")} | ${escapeHtml(message.createdAt || "-")}</div>
+            </div>
+          </div>
+          <p>${escapeHtml(message.body || "")}</p>
+        </div>
+      `).join("") : '<div class="empty">No messages yet.</div>';
+    }
+
+    function renderActivity(room) {
+      const activity = room.activity || [];
+      document.getElementById("activityList").innerHTML = activity.length > 0 ? activity.map((item) => `
+        <div class="entry">
+          <div class="entry-header">
+            <div>
+              <h3>${escapeHtml(item.actorName || "System")}</h3>
+              <div class="entry-meta">${escapeHtml(item.kind || "activity")} | ${escapeHtml(item.createdAt || "-")}</div>
+            </div>
+          </div>
+          <p>${escapeHtml(item.summary || "")}</p>
+        </div>
+      `).join("") : '<div class="empty">No activity yet.</div>';
+    }
+
+    function renderApprovals(room) {
+      const approvals = room.approvals || [];
+      const pending = approvals.filter((entry) => entry.status === "pending");
+      document.getElementById("approvalCount").textContent = String(pending.length);
+      const list = document.getElementById("approvalList");
+      list.innerHTML = approvals.length > 0 ? approvals.map((approval) => `
+        <div class="entry">
+          <div class="entry-header">
+            <div>
+              <h3>${escapeHtml(approval.title)}</h3>
+              <div class="entry-meta">${escapeHtml(approval.agentName || "Unknown agent")} | ${escapeHtml(approval.createdAt || "-")}</div>
+            </div>
+            <div class="status-${escapeHtml(approval.status)}">${escapeHtml(approval.status)}</div>
+          </div>
+          <p>${escapeHtml(approval.details || "")}</p>
+          ${approval.status === "pending" ? `<div class="actions"><button class="approve" data-approval-id="${escapeHtml(approval.id)}" data-approval-status="approved">Approve</button><button class="deny" data-approval-id="${escapeHtml(approval.id)}" data-approval-status="denied">Deny</button></div>` : `<div class="entry-meta">Resolved by ${escapeHtml(approval.resolvedBy || "Operator")} | ${escapeHtml(approval.updatedAt || "-")}</div>${approval.resolutionNotes ? `<p>${escapeHtml(approval.resolutionNotes)}</p>` : ""}`}
+        </div>
+      `).join("") : '<div class="empty">No approval requests yet.</div>';
+
+      for (const button of list.querySelectorAll("button[data-approval-id]")) {
+        button.addEventListener("click", async () => {
+          const approvalId = button.getAttribute("data-approval-id");
+          const status = button.getAttribute("data-approval-status");
+          try {
+            await submitJson(`/api/collab/rooms/${encodeURIComponent(state.roomId)}/approvals/${encodeURIComponent(approvalId)}`, {
+              status,
+              resolvedBy: "Operator",
+              resolutionNotes: status === "approved" ? "Approved from live room controls." : "Denied from live room controls.",
+            });
+          } catch (error) {
+            alert(error.message);
+          }
+        });
+      }
+    }
+
+    function renderAgents(room) {
+      document.getElementById("agentCount").textContent = String((room.agents || []).length);
+      renderSelectOptions("approvalAgent", room.agents || []);
+      renderSelectOptions("conversationFrom", room.agents || []);
+      renderSelectOptions("conversationTo", room.agents || []);
+      renderSelectOptions("assignOwner", room.agents || []);
+      renderSelectOptions("runtimeAgent", room.agents || []);
+      renderDispatchTargets(room);
+      const currentRuntimeAgent = document.getElementById("runtimeAgent").value || room.agents?.[0]?.id;
+      if (currentRuntimeAgent) {
+        populateRuntimeForm(currentRuntimeAgent);
+      }
+    }
+
+    function renderRoom(room) {
+      state.room = room;
+      renderProtocol(room);
+      renderAgentLiveBoxes(room);
+      renderAgents(room);
+      renderTasks(room);
+      renderMessages(room);
+      renderActivity(room);
+      renderApprovals(room);
+    }
+
+    async function loadRoom() {
+      const roomsData = await callApi("/api/collab/rooms");
+      state.roomId = roomsData.defaultRoomId;
+      const [roomData, healthData] = await Promise.all([
+        callApi(`/api/collab/rooms/${encodeURIComponent(state.roomId)}`),
+        callApi(`/api/collab/rooms/${encodeURIComponent(state.roomId)}/health`),
+      ]);
+      renderHealth(healthData.health);
+      renderRoom(roomData.room);
+    }
+
+    async function submitJson(url, payload) {
+      await callApi(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      await loadRoom();
+    }
+
+    document.getElementById("dispatchAll").addEventListener("click", async () => {
+      try {
+        const activeAgents = (state.room?.agents || []).filter((agent) => agent.status !== "paused");
+        await submitJson(`/api/collab/rooms/${encodeURIComponent(state.roomId)}/dispatch`, {
+          authorName: document.getElementById("dispatchAuthor").value.trim() || "Operator",
+          body: document.getElementById("dispatchBody").value.trim(),
+          priority: document.getElementById("dispatchPriority").value,
+          targetAgentIds: activeAgents.map((agent) => agent.id),
+        });
+        document.getElementById("dispatchBody").value = "";
+      } catch (error) {
+        alert(error.message);
+      }
+    });
+
+    document.getElementById("createApproval").addEventListener("click", async () => {
+      try {
+        const agentId = document.getElementById("approvalAgent").value;
+        await submitJson(`/api/collab/rooms/${encodeURIComponent(state.roomId)}/approvals`, {
+          agentId,
+          agentName: resolveAgentName(agentId),
+          title: document.getElementById("approvalTitle").value.trim(),
+          details: document.getElementById("approvalDetails").value.trim(),
+        });
+        document.getElementById("approvalTitle").value = "";
+        document.getElementById("approvalDetails").value = "";
+      } catch (error) {
+        alert(error.message);
+      }
+    });
+
+    document.getElementById("sendConversation").addEventListener("click", async () => {
+      try {
+        const fromAgentId = document.getElementById("conversationFrom").value;
+        const toAgentId = document.getElementById("conversationTo").value;
+        if (fromAgentId === toAgentId) {
+          throw new Error("Pick two different agents.");
+        }
+        await submitJson(`/api/collab/rooms/${encodeURIComponent(state.roomId)}/conversations`, {
+          fromAgentId,
+          fromAgentName: resolveAgentName(fromAgentId),
+          toAgentId,
+          toAgentName: resolveAgentName(toAgentId),
+          requestedBy: document.getElementById("conversationRequestedBy").value.trim() || "Operator",
+          body: document.getElementById("conversationBody").value.trim(),
+        });
+        document.getElementById("conversationBody").value = "";
+      } catch (error) {
+        alert(error.message);
+      }
+    });
+
+    document.getElementById("assignTask").addEventListener("click", async () => {
+      try {
+        const ownerAgentId = document.getElementById("assignOwner").value;
+        const roleContext = document.getElementById("assignRoleContext").value.trim();
+        const ownerName = resolveAgentName(ownerAgentId);
+        const descriptionParts = [];
+        if (roleContext) {
+          descriptionParts.push(`Role context: ${roleContext}`);
+        }
+        descriptionParts.push(document.getElementById("assignDescription").value.trim());
+        await submitJson(`/api/collab/rooms/${encodeURIComponent(state.roomId)}/tasks`, {
+          title: document.getElementById("assignTitle").value.trim(),
+          description: descriptionParts.filter(Boolean).join("\n\n"),
+          ownerAgentId,
+          priority: document.getElementById("assignPriority").value,
+          status: document.getElementById("assignStatus").value,
+          authorName: "Operator",
+        });
+        await submitJson(`/api/collab/rooms/${encodeURIComponent(state.roomId)}/messages`, {
+          authorName: "Operator",
+          type: "assignment",
+          body: `Assigned ${ownerName} a task${roleContext ? ` with role context "${roleContext}"` : ""}.`,
+          toAgentId: ownerAgentId,
+          toAgentName: ownerName,
+        });
+        document.getElementById("assignRoleContext").value = "";
+        document.getElementById("assignTitle").value = "";
+        document.getElementById("assignDescription").value = "";
+      } catch (error) {
+        alert(error.message);
+      }
+    });
+
+    document.getElementById("saveAgent").addEventListener("click", async () => {
+      try {
+        await submitJson(`/api/collab/rooms/${encodeURIComponent(state.roomId)}/agents`, {
+          name: document.getElementById("agentName").value.trim(),
+          role: document.getElementById("agentRole").value.trim(),
+          status: document.getElementById("agentStatus").value,
+          notes: document.getElementById("agentNotes").value.trim(),
+        });
+        document.getElementById("agentName").value = "";
+        document.getElementById("agentRole").value = "";
+        document.getElementById("agentNotes").value = "";
+      } catch (error) {
+        alert(error.message);
+      }
+    });
+
+    document.getElementById("saveRuntime").addEventListener("click", async () => {
+      try {
+        const agentId = document.getElementById("runtimeAgent").value;
+        await submitJson(`/api/collab/rooms/${encodeURIComponent(state.roomId)}/agents/${encodeURIComponent(agentId)}/runtime`, {
+          connectionMode: document.getElementById("runtimeConnectionMode").value,
+          bridgeStatus: document.getElementById("runtimeBridgeStatus").value,
+          endpoint: document.getElementById("runtimeEndpoint").value.trim(),
+          apiConfigured: document.getElementById("runtimeApiConfigured").value === "true",
+          permissionsMode: document.getElementById("runtimePermissionsMode").value,
+        });
+      } catch (error) {
+        alert(error.message);
+      }
+    });
+
+    document.getElementById("sendHeartbeat").addEventListener("click", async () => {
+      try {
+        const agentId = document.getElementById("runtimeAgent").value;
+        await submitJson(`/api/collab/rooms/${encodeURIComponent(state.roomId)}/agents/${encodeURIComponent(agentId)}/heartbeat`, {
+          bridgeStatus: document.getElementById("runtimeBridgeStatus").value,
+          connectionMode: document.getElementById("runtimeConnectionMode").value,
+          endpoint: document.getElementById("runtimeEndpoint").value.trim(),
+          apiConfigured: document.getElementById("runtimeApiConfigured").value === "true",
+          permissionsMode: document.getElementById("runtimePermissionsMode").value,
+          summary: "Operator marked this AI as alive in the room.",
+        });
+      } catch (error) {
+        alert(error.message);
+      }
+    });
+
+    document.getElementById("runtimeAgent").addEventListener("change", (event) => {
+      populateRuntimeForm(event.target.value);
+    });
+
+    async function refreshLoop() {
+      try {
+        await loadRoom();
+      } catch (_error) {
+        // Keep the page usable during transient backend restarts.
+      }
+    }
+
+    (async function init() {
+      try {
+        await loadRoom();
+      } catch (error) {
+        alert(error.message);
+      }
+      if (!state.autoRefreshHandle) {
+        state.autoRefreshHandle = setInterval(refreshLoop, 3000);
+      }
+    })();
+  </script>
+</body>
+</html>

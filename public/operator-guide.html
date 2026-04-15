@@ -1,0 +1,94 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sam Operator Guide</title>
+  <style>
+    :root {
+      --bg: #f3f7fd;
+      --card: #fff;
+      --line: #d7e2ef;
+      --text: #1c2733;
+      --muted: #4f6173;
+      --accent: #0b63b6;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif; background: linear-gradient(180deg,#eaf2fc,var(--bg)); color: var(--text); }
+    main { max-width: 980px; margin: 0 auto; padding: 20px 14px 30px; }
+    .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px; margin-top: 12px; }
+    h1,h2 { margin: 0 0 10px; }
+    h1 { font-size: 1.6rem; }
+    h2 { font-size: 1.08rem; }
+    p, li { color: var(--muted); }
+    li { margin: 4px 0; }
+    code { background: #f4f7fb; border: 1px solid #dce6f0; border-radius: 5px; padding: 1px 4px; }
+    .url { color: var(--accent); font-weight: 700; }
+  </style>
+</head>
+<body>
+  <main>
+    <section class="card">
+      <h1>Sam Dashboard - Operator Instructions</h1>
+      <p>Use this flow exactly to run the current Phase 1 + P0 safety system.</p>
+    </section>
+
+    <section class="card">
+      <h2>1) Start Server (Required)</h2>
+      <ol>
+        <li>Open folder: <code>C:\Users\merin_fontvza\OneDrive\RAM LOGISTICS SOLUTIONS LLC\EnginSam\sam-backend</code></li>
+        <li>Double-click <code>run-sam-server.cmd</code>.</li>
+        <li>Keep that command window open.</li>
+      </ol>
+      <p>This script auto-creates <code>.env</code> from <code>.env.example</code> if missing.</p>
+    </section>
+
+    <section class="card">
+      <h2>2) Open Pages</h2>
+      <ol>
+        <li>Double-click <code>open-sam-pages.cmd</code>.</li>
+        <li>Or open manually:</li>
+      </ol>
+      <ul>
+        <li><span class="url">http://localhost:8017/dashboard.html</span></li>
+        <li><span class="url">http://localhost:8017/operator-guide.html</span></li>
+        <li><span class="url">http://localhost:8017/ai-room.html</span></li>
+      </ul>
+    </section>
+
+    <section class="card">
+      <h2>3) Connect Twitch</h2>
+      <ol>
+        <li>In dashboard, set <strong>Channel ID</strong> for queue filter.</li>
+        <li>Set <strong>Connect Channel</strong> (optional override).</li>
+        <li>Click <strong>Connect Twitch</strong>.</li>
+        <li>Click <strong>Refresh Status</strong> and verify LIVE.</li>
+      </ol>
+    </section>
+
+    <section class="card">
+      <h2>4) Monitor Moderation + Event Logs</h2>
+      <ol>
+        <li>Click <strong>Refresh Queue</strong> often during stream.</li>
+        <li>Watch <strong>Moderation Summary</strong> for spikes in <code>review</code> or <code>block</code>.</li>
+        <li>Use the event log table to trace queue failures, reconnects, and moderation decisions.</li>
+      </ol>
+    </section>
+
+    <section class="card">
+      <h2>5) Diagnostics (If Something Fails)</h2>
+      <ol>
+        <li>Double-click <code>diagnose-sam-system.cmd</code>.</li>
+        <li>Confirm it reports port <code>8017</code> listening and HTTP <code>200</code> statuses.</li>
+      </ol>
+    </section>
+
+    <section class="card">
+      <h2>6) Stop Server</h2>
+      <ol>
+        <li>Close the server window, or run <code>stop-sam-server.cmd</code>.</li>
+      </ol>
+    </section>
+  </main>
+</body>
+</html>

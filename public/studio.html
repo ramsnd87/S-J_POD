@@ -1,0 +1,1859 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>SAM Studio</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap');
+:root{
+  --bg-deep:#f0f4f8;--bg-mid:#e8edf3;--bg-card:#ffffff;--bg-card-hi:#f5f7fa;
+  --border:#d0d8e4;--border-glow:#2cb5a0;
+  --gold:#2cb5a0;--gold-dim:#1a8a7a;--gold-bright:#4dd4c4;
+  --red:#e74c3c;--red-dim:#922d22;--green:#2ecc71;--green-dim:#1a9a50;
+  --blue:#3a9bd5;--blue-dim:#2a6a9a;--purple:#1a8a8a;--purple-dim:#14706e;--orange:#e67e22;
+  --text:#2d3748;--text-dim:#718096;--text-bright:#1a202c;
+  --font-title:'Inter',sans-serif;--font-body:'Inter',sans-serif;--font-code:'JetBrains Mono',monospace;
+  --accent:#2cb5a0;--accent-dim:#1a8a7a;--accent-bright:#4dd4c4;
+  --navy:#1a2744;--navy-light:#243656;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg-deep);color:var(--text);font-family:var(--font-body);font-size:15px;line-height:1.5;min-height:100vh;overflow-x:hidden}
+body::before{content:'';position:fixed;inset:0;background:radial-gradient(ellipse 900px 700px at 10% 20%,rgba(44,181,160,.04),transparent),radial-gradient(ellipse 700px 600px at 90% 80%,rgba(26,39,68,.03),transparent);pointer-events:none;z-index:0}
+
+/* ── Command Bar (Zone A) ─────────────────────── */
+.command-bar{position:sticky;top:0;z-index:100;background:rgba(255,255,255,.92);backdrop-filter:blur(10px);border-bottom:1px solid var(--border);padding:8px 20px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.command-bar .brand{display:flex;align-items:center;gap:10px;font-family:var(--font-title);font-weight:700;font-size:15px;color:var(--accent);letter-spacing:1px;text-transform:uppercase}
+.command-bar .brand img{height:32px;width:auto}
+.command-bar .pills{display:flex;gap:8px;flex:1;justify-content:center}
+.pill{font-family:var(--font-code);font-size:11px;font-weight:600;padding:4px 12px;border-radius:20px;border:1px solid var(--border);display:flex;align-items:center;gap:5px}
+.pill .dot{width:7px;height:7px;border-radius:50%;display:inline-block}
+.pill.on .dot{background:var(--green);box-shadow:0 0 6px var(--green)}
+.pill.off .dot{background:var(--red-dim)}
+.pill.warn .dot{background:var(--orange);box-shadow:0 0 4px var(--orange)}
+.command-bar .actions{display:flex;gap:8px}
+.btn{font-family:var(--font-code);font-size:11px;font-weight:600;padding:5px 14px;border-radius:4px;border:1px solid var(--border);background:var(--bg-card);color:var(--text-dim);cursor:pointer;transition:all .15s;letter-spacing:.5px}
+.btn:hover{border-color:var(--border-glow);color:var(--text-bright);background:var(--bg-card-hi)}
+.btn-gold{border-color:var(--accent-dim);color:var(--accent)}
+.btn-gold:hover{background:rgba(44,181,160,.1);border-color:var(--accent)}
+.btn-danger{border-color:var(--red-dim);color:var(--red)}
+
+/* ── Main Grid ────────────────────────────────── */
+.studio-grid{position:relative;z-index:1;display:grid;grid-template-columns:280px 1fr 300px;grid-template-rows:1fr auto;gap:1px;height:calc(100vh - 50px);background:var(--border)}
+
+/* ── Zone panels ──────────────────────────────── */
+.zone{background:var(--bg-deep);padding:14px;overflow-y:auto;overflow-x:hidden}
+.zone-title{font-family:var(--font-title);font-size:11px;font-weight:600;letter-spacing:2px;text-transform:uppercase;color:var(--accent-dim);margin-bottom:10px;display:flex;align-items:center;gap:8px}
+.zone-title .icon{font-size:14px}
+
+/* Zone B: Queue */
+.zone-queue{grid-column:1;grid-row:1}
+.queue-item{background:var(--bg-card);border:1px solid var(--border);border-radius:6px;padding:10px 12px;margin-bottom:6px;transition:border-color .15s}
+.queue-item:hover{border-color:var(--border-glow)}
+.queue-item .qi-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px}
+.queue-item .qi-user{font-family:var(--font-code);font-size:12px;color:var(--text-bright);font-weight:600}
+.queue-item .qi-badge{font-family:var(--font-code);font-size:9px;font-weight:700;padding:2px 7px;border-radius:3px;letter-spacing:.5px;text-transform:uppercase}
+.qi-badge.paid{background:rgba(44,181,160,.12);color:var(--accent);border:1px solid var(--accent-dim)}
+.qi-badge.normal{background:rgba(91,141,217,.1);color:var(--blue-dim);border:1px solid rgba(91,141,217,.2)}
+.qi-badge.processing{background:rgba(155,89,182,.12);color:var(--purple);border:1px solid var(--purple-dim)}
+.qi-badge.completed{background:rgba(39,174,96,.12);color:var(--green);border:1px solid var(--green-dim)}
+.qi-badge.failed{background:rgba(192,57,43,.12);color:var(--red);border:1px solid var(--red-dim)}
+.queue-item .qi-text{font-size:13px;color:var(--text-dim);line-height:1.4;max-height:38px;overflow:hidden;text-overflow:ellipsis}
+.queue-item .qi-time{font-family:var(--font-code);font-size:10px;color:var(--text-dim);margin-top:4px}
+.queue-counts{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:12px}
+.qc{background:var(--bg-card);border:1px solid var(--border);border-radius:4px;padding:6px 8px;text-align:center}
+.qc .n{font-family:var(--font-title);font-size:20px;font-weight:700;color:var(--accent);line-height:1}
+.qc .l{font-family:var(--font-code);font-size:9px;letter-spacing:1px;text-transform:uppercase;color:var(--text-dim)}
+
+/* Zone C: Pipeline Monitor */
+.zone-pipeline{grid-column:2;grid-row:1}
+.pipeline-stages{display:flex;align-items:center;gap:4px;margin-bottom:16px;flex-wrap:wrap}
+.stage{font-family:var(--font-code);font-size:10px;font-weight:600;padding:5px 10px;border-radius:4px;border:1px solid var(--border);color:var(--text-dim);background:var(--bg-card);letter-spacing:.5px;text-transform:uppercase;transition:all .3s}
+.stage.active{border-color:var(--accent);color:var(--accent);background:rgba(44,181,160,.08);box-shadow:0 0 8px rgba(44,181,160,.2)}
+.stage.done{border-color:var(--green-dim);color:var(--green-dim)}
+.stage-arrow{color:var(--text-dim);font-size:12px}
+.pipeline-current{background:var(--bg-card);border:1px solid var(--border);border-radius:8px;padding:20px;min-height:120px}
+.pipeline-current .pc-label{font-family:var(--font-title);font-size:11px;letter-spacing:2px;text-transform:uppercase;color:var(--text-dim);margin-bottom:8px}
+.pipeline-current .pc-state{font-family:var(--font-title);font-size:24px;font-weight:700;color:var(--accent);margin-bottom:6px}
+.pipeline-current .pc-state.idle{color:var(--text-dim)}
+.pipeline-current .pc-state.thinking{color:var(--purple)}
+.pipeline-current .pc-state.speaking{color:var(--green)}
+.pipeline-current .pc-state.failed{color:var(--red)}
+.pipeline-current .pc-user{font-family:var(--font-code);font-size:13px;color:var(--blue)}
+.pipeline-current .pc-text{font-size:15px;color:var(--text);margin-top:8px;font-style:italic;line-height:1.5}
+.pipeline-current .pc-error{font-family:var(--font-code);font-size:12px;color:var(--red);margin-top:8px;padding:8px;background:rgba(192,57,43,.06);border-radius:4px;border:1px solid var(--red-dim)}
+.pipeline-history{margin-top:16px}
+.ph-item{display:flex;gap:10px;padding:6px 0;border-bottom:1px solid rgba(42,42,58,.5);font-size:13px}
+.ph-item .ph-time{font-family:var(--font-code);font-size:11px;color:var(--text-dim);min-width:60px}
+.ph-item .ph-user{font-family:var(--font-code);font-size:12px;color:var(--blue);min-width:100px}
+.ph-item .ph-msg{color:var(--text-dim);flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* Zone D: Chat Feed */
+.zone-chat{grid-column:3;grid-row:1}
+.chat-messages{display:flex;flex-direction:column;gap:4px}
+.chat-msg{padding:4px 0;border-bottom:1px solid rgba(42,42,58,.3)}
+.chat-msg .cm-meta{font-family:var(--font-code);font-size:10px;color:var(--text-dim)}
+.chat-msg .cm-user{font-weight:600;color:var(--blue)}
+.chat-msg .cm-text{font-size:14px;color:var(--text);line-height:1.4}
+
+/* Bottom Row */
+.zone-bottom{grid-column:1/4;grid-row:2;display:grid;grid-template-columns:1fr 1fr 1fr;gap:1px;background:var(--border);border-top:1px solid var(--border)}
+
+/* Zone E: TTS Control */
+.zone-tts{background:var(--bg-deep);padding:14px}
+.tts-status{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.tts-indicator{width:12px;height:12px;border-radius:50%;background:var(--text-dim);transition:all .3s}
+.tts-indicator.speaking{background:var(--green);box-shadow:0 0 10px var(--green);animation:pulse 1.5s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.5}}
+.tts-label{font-family:var(--font-title);font-size:13px;font-weight:600;color:var(--text-bright);letter-spacing:1px}
+.tts-text{font-size:13px;color:var(--text-dim);font-style:italic;margin-bottom:8px;max-height:36px;overflow:hidden}
+.tts-controls{display:flex;gap:8px}
+
+/* Zone F: Soundboard */
+.zone-soundboard{background:var(--bg-deep);padding:14px}
+.sb-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.sb-btn{background:var(--bg-card);border:1px solid var(--border);border-radius:6px;padding:10px 6px;text-align:center;cursor:pointer;transition:all .15s;user-select:none}
+.sb-btn:hover{border-color:var(--border-glow);background:var(--bg-card-hi)}
+.sb-btn:active{transform:scale(.95)}
+.sb-btn.playing{border-color:var(--accent);box-shadow:0 0 8px rgba(44,181,160,.25)}
+.sb-btn .sb-icon{font-size:20px;line-height:1;margin-bottom:2px}
+.sb-btn .sb-name{font-family:var(--font-code);font-size:9px;color:var(--text-dim);letter-spacing:.5px;text-transform:uppercase}
+
+/* Zone G: Moderation */
+.zone-moderation{background:var(--bg-deep);padding:14px}
+.mod-item{display:flex;gap:8px;padding:5px 0;border-bottom:1px solid rgba(42,42,58,.3);font-size:13px;align-items:center}
+.mod-item .mi-badge{font-family:var(--font-code);font-size:9px;font-weight:700;padding:2px 6px;border-radius:3px;background:rgba(192,57,43,.12);color:var(--red);border:1px solid var(--red-dim)}
+.mod-item .mi-user{font-family:var(--font-code);font-size:11px;color:var(--orange);min-width:80px}
+.mod-item .mi-reason{color:var(--text-dim);flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mod-count{font-family:var(--font-title);font-size:28px;font-weight:700;color:var(--red);text-align:center;margin:8px 0}
+
+/* Settings Drawer (Zone H) */
+.settings-overlay{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:200;opacity:0;pointer-events:none;transition:opacity .2s}
+.settings-overlay.open{opacity:1;pointer-events:auto}
+.settings-drawer{position:fixed;top:0;right:-420px;width:420px;height:100vh;background:var(--bg-card);border-left:1px solid var(--border);z-index:201;transition:right .3s ease;overflow-y:auto;padding:20px;box-shadow:-4px 0 20px rgba(0,0,0,.08)}
+.settings-drawer.open{right:0}
+.settings-drawer .sd-title{font-family:var(--font-title);font-size:16px;font-weight:700;color:var(--accent);letter-spacing:1px;text-transform:uppercase;margin-bottom:16px;display:flex;justify-content:space-between;align-items:center}
+.settings-drawer .sd-close{cursor:pointer;font-size:18px;color:var(--text-dim);border:none;background:none}
+.settings-drawer .sd-close:hover{color:var(--text-bright)}
+.sd-group{margin-bottom:20px}
+.sd-group h4{font-family:var(--font-title);font-size:11px;letter-spacing:2px;text-transform:uppercase;color:var(--text-dim);margin-bottom:8px;padding-bottom:4px;border-bottom:1px solid var(--border)}
+.sd-row{display:flex;align-items:center;justify-content:space-between;padding:6px 0}
+.sd-row label{font-size:14px;color:var(--text)}
+.sd-row input[type="range"]{width:120px;accent-color:var(--accent)}
+.sd-row input[type="number"]{width:60px;background:var(--bg-card);border:1px solid var(--border);border-radius:4px;color:var(--text);padding:4px 6px;font-family:var(--font-code);font-size:12px}
+.sd-row .val{font-family:var(--font-code);font-size:12px;color:var(--accent);min-width:30px;text-align:right}
+.sd-actions{display:flex;gap:8px;margin-top:12px}
+.assignment-item{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid rgba(42,42,58,.3)}
+.assignment-item .ai-user{font-family:var(--font-code);font-size:12px;color:var(--text-bright);flex:1}
+.assignment-item .ai-type{font-family:var(--font-code);font-size:10px;font-weight:700;padding:2px 6px;border-radius:3px}
+.ai-type.priority{background:rgba(44,181,160,.12);color:var(--accent);border:1px solid var(--accent-dim)}
+.ai-type.allow{background:rgba(39,174,96,.12);color:var(--green);border:1px solid var(--green-dim)}
+.ai-type.mute{background:rgba(192,57,43,.12);color:var(--red);border:1px solid var(--red-dim)}
+
+/* Center tab toggle */
+.center-tab{font-size:11px !important;padding:5px 14px !important}
+.center-tab.active{border-color:var(--accent) !important;color:var(--accent) !important;background:rgba(44,181,160,.08) !important}
+
+/* Script Editor */
+.script-line{background:var(--bg-card);border:1px solid var(--border);border-radius:8px;padding:12px;margin-bottom:8px;transition:border-color .2s;position:relative}
+.script-line:hover{border-color:var(--border-glow)}
+.script-line.playing{border-color:var(--accent);box-shadow:0 0 10px rgba(44,181,160,.15)}
+.script-line.done{opacity:.5}
+.sl-header{display:flex;align-items:center;gap:6px;margin-bottom:8px;flex-wrap:wrap}
+.sl-num{font-family:var(--font-code);font-size:11px;color:var(--text-dim);min-width:20px}
+.sl-voice{font-family:var(--font-code);font-size:10px;font-weight:600;padding:3px 10px;border-radius:12px;border:1px solid var(--border);cursor:pointer;transition:all .15s;background:var(--bg-card-hi);color:var(--text-dim)}
+.sl-voice.sam{border-color:var(--accent-dim);color:var(--accent);background:rgba(44,181,160,.08)}
+.sl-voice.jack{border-color:var(--blue-dim);color:var(--blue);background:rgba(91,141,217,.08)}
+.sl-tone{font-family:var(--font-code);font-size:10px;padding:3px 8px;border-radius:4px;border:1px solid var(--border);background:var(--bg-card-hi);color:var(--text);cursor:pointer;appearance:none;-webkit-appearance:none}
+.sl-tone:focus{border-color:var(--accent)}
+.sl-remove{font-size:14px;color:var(--text-dim);cursor:pointer;border:none;background:none;padding:2px 6px;margin-left:auto}
+.sl-remove:hover{color:var(--red)}
+.sl-text{width:100%;background:var(--bg-card);border:1px solid var(--border);border-radius:4px;color:var(--text-bright);padding:8px 10px;font-family:var(--font-body);font-size:14px;resize:vertical;min-height:40px;line-height:1.5}
+.sl-text:focus{border-color:var(--accent);outline:none}
+.sl-text::placeholder{color:var(--text-dim);font-style:italic}
+.sl-status{font-family:var(--font-code);font-size:9px;color:var(--text-dim);margin-top:4px;min-height:14px}
+
+/* Voice picker */
+.voice-pick{transition:all .15s}
+.voice-pick.active{border-color:var(--accent) !important;color:var(--accent) !important;background:rgba(44,181,160,.1) !important;box-shadow:0 0 6px rgba(44,181,160,.15)}
+
+/* ── Voice Lab ─────────────────────────────────── */
+.vl-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.vl-panel{background:var(--bg-card);border:1px solid var(--border);border-radius:8px;padding:16px}
+.vl-panel h4{font-family:var(--font-title);font-size:12px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--accent-dim);margin-bottom:12px;padding-bottom:6px;border-bottom:1px solid var(--border)}
+.vl-full{grid-column:1/3}
+.vl-row{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.vl-row label{font-size:13px;color:var(--text);min-width:100px;font-weight:500}
+.vl-row input[type="range"]{flex:1;accent-color:var(--accent);height:6px}
+.vl-row .vl-val{font-family:var(--font-code);font-size:12px;color:var(--accent);min-width:36px;text-align:right}
+.vl-row select,.vl-row input[type="text"],.vl-row textarea{background:var(--bg-card-hi);border:1px solid var(--border);border-radius:4px;color:var(--text);padding:6px 10px;font-family:var(--font-code);font-size:12px;flex:1}
+.vl-row select:focus,.vl-row input:focus,.vl-row textarea:focus{border-color:var(--accent);outline:none}
+.vl-voice-card{background:var(--bg-card-hi);border:1px solid var(--border);border-radius:8px;padding:14px;margin-bottom:8px;display:flex;align-items:center;gap:12px;cursor:pointer;transition:all .15s}
+.vl-voice-card:hover{border-color:var(--border-glow)}
+.vl-voice-card.selected{border-color:var(--accent);box-shadow:0 0 8px rgba(44,181,160,.12)}
+.vl-voice-card .vl-avatar{width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:700;font-family:var(--font-title)}
+.vl-voice-card .vl-avatar.sam-av{background:rgba(44,181,160,.12);color:var(--accent);border:1px solid var(--accent-dim)}
+.vl-voice-card .vl-avatar.jack-av{background:rgba(91,141,217,.12);color:var(--blue);border:1px solid var(--blue-dim)}
+.vl-voice-card .vl-info{flex:1}
+.vl-voice-card .vl-name{font-family:var(--font-title);font-size:14px;font-weight:600;color:var(--text-bright)}
+.vl-voice-card .vl-desc{font-size:12px;color:var(--text-dim);margin-top:2px}
+.vl-voice-card .vl-dur{font-family:var(--font-code);font-size:10px;color:var(--text-dim);padding:3px 8px;border:1px solid var(--border);border-radius:4px}
+.vl-btn-row{display:flex;gap:6px;margin-top:12px}
+.vl-preview-box{background:var(--bg-mid);border:1px solid var(--border);border-radius:6px;padding:12px;margin-top:12px;min-height:48px}
+.vl-preview-box .vl-wave{height:32px;display:flex;align-items:end;gap:2px}
+.vl-preview-box .vl-wave .bar{width:3px;background:var(--accent);border-radius:1px;transition:height .1s}
+.vl-preset-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px}
+.vl-preset{background:var(--bg-card-hi);border:1px solid var(--border);border-radius:6px;padding:8px;text-align:center;cursor:pointer;transition:all .15s}
+.vl-preset:hover{border-color:var(--border-glow)}
+.vl-preset.active{border-color:var(--accent);background:rgba(44,181,160,.06)}
+.vl-preset .vl-p-name{font-family:var(--font-code);font-size:10px;font-weight:600;color:var(--text-bright);letter-spacing:.5px}
+.vl-preset .vl-p-desc{font-size:10px;color:var(--text-dim);margin-top:2px}
+
+/* ── Voice Samples ─────────────────────────────── */
+.vs-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.vs-card{background:var(--bg-card);border:1px solid var(--border);border-radius:8px;padding:10px;cursor:pointer;transition:all .15s;position:relative;overflow:hidden}
+.vs-card:hover{border-color:var(--border-glow);background:var(--bg-card-hi)}
+.vs-card.playing{border-color:var(--accent);box-shadow:0 0 12px rgba(44,181,160,.15)}
+.vs-card.playing::after{content:'';position:absolute;bottom:0;left:0;height:3px;background:var(--accent);animation:vs-progress 3s linear;width:100%}
+@keyframes vs-progress{from{width:0}to{width:100%}}
+.vs-card.cached{border-color:rgba(44,181,160,.3)}
+.vs-card .vs-tone{font-family:var(--font-code);font-size:11px;font-weight:600;color:var(--text-bright);margin-bottom:2px}
+.vs-card .vs-params{font-family:var(--font-code);font-size:9px;color:var(--text-dim)}
+.vs-card .vs-status{font-family:var(--font-code);font-size:9px;color:var(--text-dim);margin-top:4px}
+.vs-card .vs-play{font-size:16px;position:absolute;top:8px;right:10px;color:var(--text-dim)}
+.vs-card:hover .vs-play{color:var(--accent)}
+
+/* Empty states */
+.empty{text-align:center;padding:20px;color:var(--text-dim);font-style:italic;font-size:14px}
+</style>
+</head>
+<body>
+
+<!-- ═══ Zone A: Command Bar ═══ -->
+<div class="command-bar">
+  <div class="brand"><img src="/branding/ram-logo-clean.png" alt="RAM"/> SAM Studio</div>
+  <div class="pills">
+    <div class="pill off" id="pill-twitch"><span class="dot"></span> Twitch</div>
+    <div class="pill off" id="pill-tts"><span class="dot"></span> TTS</div>
+    <div class="pill off" id="pill-ws"><span class="dot"></span> WebSocket</div>
+    <div class="pill off" id="pill-backend"><span class="dot"></span> Backend</div>
+  </div>
+  <div class="actions">
+    <button class="btn btn-gold" id="btn-settings" onclick="toggleSettings()">Settings</button>
+    <button class="btn" id="btn-report" onclick="generateReport()">Report</button>
+  </div>
+</div>
+
+<!-- ═══ Main Grid ═══ -->
+<div class="studio-grid">
+
+  <!-- Zone B: Queue -->
+  <div class="zone zone-queue" id="zone-queue">
+    <div class="zone-title"><span class="icon">&#9878;</span> Queue</div>
+    <div class="queue-counts" id="queue-counts">
+      <div class="qc"><div class="n" id="qc-queued">0</div><div class="l">Queued</div></div>
+      <div class="qc"><div class="n" id="qc-processing">0</div><div class="l">Active</div></div>
+      <div class="qc"><div class="n" id="qc-completed">0</div><div class="l">Done</div></div>
+      <div class="qc"><div class="n" id="qc-failed">0</div><div class="l">Failed</div></div>
+    </div>
+    <div id="queue-list"><div class="empty">Waiting for messages...</div></div>
+  </div>
+
+  <!-- Zone C: Script Editor / Pipeline Monitor (tab toggle) -->
+  <div class="zone zone-pipeline" id="zone-pipeline">
+    <div style="display:flex;align-items:center;gap:8px;margin-bottom:12px">
+      <button class="btn center-tab active" id="tab-script" onclick="switchCenter('script')">Script</button>
+      <button class="btn center-tab" id="tab-samples" onclick="switchCenter('samples')">Voice Samples</button>
+      <button class="btn center-tab" id="tab-voicelab" onclick="switchCenter('voicelab')">Voice Lab</button>
+      <button class="btn center-tab" id="tab-pipeline" onclick="switchCenter('pipeline')">Pipeline</button>
+    </div>
+
+    <!-- Script Editor -->
+    <div id="center-script">
+      <!-- Script title bar -->
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px">
+        <input type="text" id="script-title" placeholder="Untitled Podcast" value="" style="flex:1;background:transparent;border:none;border-bottom:1px solid var(--border);color:var(--text-bright);font-family:var(--font-title);font-size:16px;font-weight:700;padding:4px 0;outline:none"/>
+      </div>
+      <!-- Toolbar row 1: Edit -->
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+        <div style="display:flex;gap:4px">
+          <button class="btn" onclick="addScriptLine()">+ Line</button>
+          <button class="btn btn-gold" onclick="playScript()" id="btn-play-script">Play All</button>
+          <button class="btn" onclick="stopScript()" id="btn-stop-script" style="display:none">Stop</button>
+          <button class="btn" onclick="clearScript()">Clear</button>
+        </div>
+        <!-- Toolbar row 2: File -->
+        <div style="display:flex;gap:4px">
+          <button class="btn" onclick="saveScriptToFile()">Save</button>
+          <button class="btn" onclick="document.getElementById('load-script-file').click()">Load</button>
+          <input type="file" id="load-script-file" accept=".json" style="display:none" onchange="loadScriptFromFile(this)"/>
+          <button class="btn btn-gold" onclick="exportPodcastAudio()" id="btn-export">Export Audio</button>
+        </div>
+      </div>
+      <!-- Export progress -->
+      <div id="export-bar" style="display:none;margin-bottom:8px">
+        <div style="display:flex;justify-content:space-between;font-family:var(--font-code);font-size:11px;color:var(--text-dim);margin-bottom:4px">
+          <span id="export-status">Exporting...</span>
+          <span id="export-progress">0%</span>
+        </div>
+        <div style="height:4px;background:var(--bg-card);border-radius:2px;overflow:hidden">
+          <div id="export-fill" style="height:100%;width:0%;background:var(--accent);border-radius:2px;transition:width .3s"></div>
+        </div>
+      </div>
+      <div id="script-lines"></div>
+      <div class="empty" id="script-empty">Click <strong>+ Line</strong> to start writing your script. Each line gets a voice and a delivery tone.</div>
+    </div>
+
+    <!-- Voice Samples (hidden by default) -->
+    <div id="center-samples" style="display:none">
+      <div class="zone-title"><span class="icon">&#127925;</span> Voice Samples &mdash; SAM &amp; Jack Tone Variations</div>
+      <p style="font-size:13px;color:var(--text-dim);margin-bottom:14px">Click any sample to hear how each voice sounds at every tone. Use this to audition tones before writing your script.</p>
+
+      <div style="display:flex;gap:6px;margin-bottom:14px">
+        <button class="btn btn-gold" onclick="samplesGenerateAll()" id="btn-gen-samples">Generate All Samples</button>
+        <button class="btn" onclick="samplesStop()" id="btn-stop-samples" style="display:none">Stop</button>
+        <span id="samples-status" style="font-family:var(--font-code);font-size:11px;color:var(--text-dim);line-height:28px;margin-left:8px"></span>
+      </div>
+
+      <!-- SAM Samples -->
+      <div style="margin-bottom:20px">
+        <div style="font-family:var(--font-title);font-size:13px;font-weight:700;color:var(--accent);letter-spacing:1px;text-transform:uppercase;margin-bottom:8px;display:flex;align-items:center;gap:8px">
+          <span style="width:28px;height:28px;border-radius:50%;background:rgba(44,181,160,.12);border:1px solid var(--accent-dim);display:flex;align-items:center;justify-content:center;font-size:12px">S</span>
+          SAM
+        </div>
+        <div class="vs-grid" id="samples-sam"></div>
+      </div>
+
+      <!-- Jack Samples -->
+      <div>
+        <div style="font-family:var(--font-title);font-size:13px;font-weight:700;color:var(--blue);letter-spacing:1px;text-transform:uppercase;margin-bottom:8px;display:flex;align-items:center;gap:8px">
+          <span style="width:28px;height:28px;border-radius:50%;background:rgba(58,155,213,.12);border:1px solid var(--blue-dim);display:flex;align-items:center;justify-content:center;font-size:12px">J</span>
+          JACK
+        </div>
+        <div class="vs-grid" id="samples-jack"></div>
+      </div>
+    </div>
+
+    <!-- Voice Lab (hidden by default) -->
+    <div id="center-voicelab" style="display:none">
+      <div class="zone-title"><span class="icon">&#9835;</span> Voice Lab</div>
+
+      <!-- Voice Selection -->
+      <div class="vl-grid">
+        <div class="vl-panel">
+          <h4>Voices</h4>
+          <div id="vl-voice-list"><div class="empty">Loading voices...</div></div>
+          <div class="vl-btn-row">
+            <button class="btn" onclick="vlRefreshVoices()">Refresh</button>
+          </div>
+        </div>
+
+        <!-- Tone Presets -->
+        <div class="vl-panel">
+          <h4>Tone Presets</h4>
+          <div class="vl-preset-grid" id="vl-presets"></div>
+        </div>
+
+        <!-- Fine Controls -->
+        <div class="vl-panel">
+          <h4>Fine Controls</h4>
+          <div class="vl-row">
+            <label>Expressiveness</label>
+            <input type="range" min="0" max="100" value="50" id="vl-exaggeration" oninput="vlUpdateParam(this)"/>
+            <span class="vl-val" id="vl-exag-val">0.50</span>
+          </div>
+          <div class="vl-row">
+            <label>Voice Match</label>
+            <input type="range" min="0" max="100" value="50" id="vl-cfg" oninput="vlUpdateParam(this)"/>
+            <span class="vl-val" id="vl-cfg-val">0.50</span>
+          </div>
+          <p style="font-size:11px;color:var(--text-dim);margin-top:4px;line-height:1.4">
+            <strong style="color:var(--text)">Expressiveness</strong> &mdash; Low = flat/calm, High = animated/dramatic<br/>
+            <strong style="color:var(--text)">Voice Match</strong> &mdash; Low = sounds more like reference, High = more neutral/generic
+          </p>
+        </div>
+
+        <!-- Test Synthesis -->
+        <div class="vl-panel">
+          <h4>Test Synthesis</h4>
+          <div class="vl-row">
+            <textarea id="vl-test-text" rows="3" placeholder="Type a test line to hear how it sounds..." style="width:100%;resize:vertical"></textarea>
+          </div>
+          <div class="vl-btn-row">
+            <button class="btn btn-gold" onclick="vlTestSpeak()" id="vl-btn-test" style="flex:1">Test Voice</button>
+            <button class="btn" onclick="vlStopTest()" id="vl-btn-stop-test" style="display:none">Stop</button>
+          </div>
+          <div class="vl-preview-box" id="vl-preview">
+            <div style="font-family:var(--font-code);font-size:10px;color:var(--text-dim);text-transform:uppercase;letter-spacing:1px;margin-bottom:6px">Output</div>
+            <div class="vl-wave" id="vl-wave"></div>
+            <div id="vl-test-status" style="font-family:var(--font-code);font-size:10px;color:var(--text-dim);margin-top:6px">Ready</div>
+          </div>
+        </div>
+
+        <!-- Active Configuration Summary -->
+        <div class="vl-panel vl-full">
+          <h4>Active Configuration</h4>
+          <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px;font-family:var(--font-code);font-size:12px">
+            <div><span style="color:var(--text-dim)">Voice:</span> <strong id="vl-sum-voice" style="color:var(--accent)">SAM</strong></div>
+            <div><span style="color:var(--text-dim)">Tone:</span> <strong id="vl-sum-tone" style="color:var(--text-bright)">Natural</strong></div>
+            <div><span style="color:var(--text-dim)">Exag:</span> <strong id="vl-sum-exag" style="color:var(--text-bright)">0.50</strong></div>
+            <div><span style="color:var(--text-dim)">CFG:</span> <strong id="vl-sum-cfg" style="color:var(--text-bright)">0.50</strong></div>
+          </div>
+          <div class="vl-btn-row" style="margin-top:10px">
+            <button class="btn btn-gold" onclick="vlApplyToScript()">Apply to All Script Lines</button>
+            <button class="btn" onclick="vlApplyToNew()">Set as Default for New Lines</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Pipeline Monitor (hidden by default) -->
+    <div id="center-pipeline" style="display:none">
+      <div class="zone-title"><span class="icon">&#9881;</span> Pipeline</div>
+      <div class="pipeline-stages" id="pipeline-stages">
+        <span class="stage" data-stage="queued">Queued</span>
+        <span class="stage-arrow">&rarr;</span>
+        <span class="stage" data-stage="processing">Processing</span>
+        <span class="stage-arrow">&rarr;</span>
+        <span class="stage" data-stage="generated">Generated</span>
+        <span class="stage-arrow">&rarr;</span>
+        <span class="stage" data-stage="moderated">Moderated</span>
+        <span class="stage-arrow">&rarr;</span>
+        <span class="stage" data-stage="posted">Posted</span>
+        <span class="stage-arrow">&rarr;</span>
+        <span class="stage" data-stage="speaking">Speaking</span>
+        <span class="stage-arrow">&rarr;</span>
+        <span class="stage" data-stage="completed">Done</span>
+      </div>
+      <div class="pipeline-current" id="pipeline-current">
+        <div class="pc-label">Current State</div>
+        <div class="pc-state idle" id="pc-state">Idle</div>
+        <div class="pc-user" id="pc-user"></div>
+        <div class="pc-text" id="pc-text"></div>
+        <div class="pc-error" id="pc-error" style="display:none"></div>
+      </div>
+      <div class="pipeline-history" id="pipeline-history">
+        <div class="zone-title" style="margin-top:16px"><span class="icon">&#9873;</span> Recent Responses</div>
+        <div id="history-list"><div class="empty">No responses yet</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Zone D: Chat Feed -->
+  <div class="zone zone-chat" id="zone-chat">
+    <div class="zone-title"><span class="icon">&#9993;</span> Chat Feed</div>
+    <div class="chat-messages" id="chat-list"><div class="empty">Waiting for chat...</div></div>
+  </div>
+
+  <!-- Bottom Row -->
+  <div class="zone-bottom">
+
+    <!-- Zone E: TTS Control + Podcast Quick Speak -->
+    <div class="zone-tts" id="zone-tts">
+      <div class="zone-title"><span class="icon">&#9835;</span> Voice Control</div>
+      <div class="tts-status">
+        <div class="tts-indicator" id="tts-indicator"></div>
+        <div class="tts-label" id="tts-label">Idle</div>
+      </div>
+      <div class="tts-text" id="tts-text"></div>
+      <div class="tts-controls" style="margin-bottom:10px">
+        <button class="btn" id="btn-skip" onclick="skipTts()">Skip</button>
+        <button class="btn" id="btn-mute" onclick="toggleMute()">Mute</button>
+      </div>
+      <div style="border-top:1px solid var(--border);padding-top:10px;margin-top:4px">
+        <div style="font-family:var(--font-code);font-size:10px;letter-spacing:1.5px;text-transform:uppercase;color:var(--accent-dim);margin-bottom:6px">Quick Speak</div>
+        <div style="display:flex;gap:4px;margin-bottom:6px">
+          <button class="btn voice-pick active" id="vp-sam" onclick="pickVoice('SAM')" style="flex:1;font-size:10px;padding:4px 8px">SAM</button>
+          <button class="btn voice-pick" id="vp-jack_podcast" onclick="pickVoice('Jack_Podcast')" style="flex:1;font-size:10px;padding:4px 8px">JACK</button>
+        </div>
+        <textarea id="speak-text" rows="2" placeholder="Type and speak as SAM or Jack..." style="width:100%;background:var(--bg-card);border:1px solid var(--border);border-radius:4px;color:var(--text);padding:6px 8px;font-family:var(--font-code);font-size:12px;resize:none"></textarea>
+        <div style="display:flex;gap:4px;margin-top:4px">
+          <button class="btn btn-gold" onclick="quickSpeak()" id="btn-speak" style="flex:1">Speak</button>
+          <button class="btn" onclick="stopSpeak()" id="btn-stop-speak" style="display:none">Stop</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Zone F: Soundboard -->
+    <div class="zone-soundboard" id="zone-soundboard">
+      <div class="zone-title"><span class="icon">&#9836;</span> Soundboard</div>
+      <div class="sb-grid" id="sb-grid"><div class="empty">No clips loaded</div></div>
+    </div>
+
+    <!-- Zone G: Moderation -->
+    <div class="zone-moderation" id="zone-moderation">
+      <div class="zone-title"><span class="icon">&#9888;</span> Moderation</div>
+      <div class="mod-count" id="mod-block-count">0</div>
+      <div style="text-align:center;font-family:var(--font-code);font-size:10px;color:var(--text-dim);letter-spacing:1px;text-transform:uppercase;margin-bottom:8px">Blocked This Session</div>
+      <div id="mod-list"><div class="empty">No blocks</div></div>
+    </div>
+
+  </div>
+</div>
+
+<!-- Zone H: Settings Drawer -->
+<div class="settings-overlay" id="settings-overlay" onclick="toggleSettings()"></div>
+<div class="settings-drawer" id="settings-drawer">
+  <div class="sd-title">
+    Settings
+    <button class="sd-close" onclick="toggleSettings()">&times;</button>
+  </div>
+
+  <div class="sd-group">
+    <h4>Tone Controls</h4>
+    <div class="sd-row"><label>Witty</label><input type="range" min="0" max="10" value="7" id="set-witty" oninput="this.nextElementSibling.textContent=this.value"/><span class="val">7</span></div>
+    <div class="sd-row"><label>Flirt Cap</label><input type="range" min="0" max="10" value="3" id="set-flirt" oninput="this.nextElementSibling.textContent=this.value"/><span class="val">3</span></div>
+    <div class="sd-row"><label>Strictness</label><input type="range" min="0" max="10" value="5" id="set-strict" oninput="this.nextElementSibling.textContent=this.value"/><span class="val">5</span></div>
+  </div>
+
+  <div class="sd-group">
+    <h4>Response</h4>
+    <div class="sd-row"><label>Max Length</label><input type="number" min="50" max="500" value="420" id="set-maxlen"/></div>
+    <div class="sd-row"><label>Auto Reply</label><input type="checkbox" checked id="set-autoreply"/></div>
+    <div class="sd-row"><label>Read Aloud</label><input type="checkbox" checked id="set-readaloud"/></div>
+    <div class="sd-row"><label>Paid First</label><input type="checkbox" checked id="set-paidfirst"/></div>
+  </div>
+
+  <div class="sd-group">
+    <h4>Revision History</h4>
+    <div class="sd-actions">
+      <button class="btn" onclick="settingsUndo()">Undo</button>
+      <button class="btn" onclick="settingsRedo()">Redo</button>
+      <button class="btn btn-gold" onclick="settingsSave()">Save</button>
+    </div>
+    <div id="settings-rev" style="font-family:var(--font-code);font-size:11px;color:var(--text-dim);margin-top:8px">Revision: --</div>
+  </div>
+
+  <div class="sd-group">
+    <h4>User Assignments</h4>
+    <div id="assignment-list"><div class="empty">No assignments</div></div>
+    <div style="margin-top:8px;display:flex;gap:6px">
+      <input type="text" placeholder="username" id="assign-user" style="flex:1;background:var(--bg-card);border:1px solid var(--border);border-radius:4px;color:var(--text);padding:4px 8px;font-family:var(--font-code);font-size:12px"/>
+      <select id="assign-type" style="background:var(--bg-card);border:1px solid var(--border);border-radius:4px;color:var(--text);padding:4px;font-family:var(--font-code);font-size:11px">
+        <option value="PRIORITY">Priority</option>
+        <option value="ALLOW">Allow</option>
+        <option value="MUTE">Mute</option>
+      </select>
+      <button class="btn btn-gold" onclick="addAssignment()">Add</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ JavaScript ═══ -->
+<script>
+// ── State ────────────────────────────────────────────────────────────
+const _port = location.port || '8017';
+const API = 'http://localhost:' + _port + '/api';
+const WS_URL = 'ws://localhost:' + _port + '/ws';
+const TTS_URL = 'http://localhost:8018';
+
+const state = {
+  wsConnected: false, twitchConnected: false, ttsOnline: false, backendOnline: false,
+  pipelineState: 'idle', activeItem: null, lastError: null,
+  queueItems: [], queueCounts: { queued:0, processing:0, completed:0, failed:0 },
+  moderationCounts: { allow:0, review:0, block:0 },
+  selectedVoice: 'SAM',
+  speakingAudio: null,
+  speaking: false, currentTtsJob: null, muted: false,
+  chatMessages: [], recentBlocks: [],
+  clips: [], clipPlaying: null,
+  settings: null, assignments: [],
+  sessionStartedAt: new Date().toISOString(), sessionBlockCount: 0,
+  responseHistory: []
+};
+
+let ws = null;
+let audioCtx = null;
+
+// Shared: play base64 WAV with gain control, returns a Promise that resolves when audio ends
+function playBase64Wav(base64, gain) {
+  return new Promise((resolve, reject) => {
+    if (!audioCtx) audioCtx = new AudioContext();
+    const binary = atob(base64);
+    const bytes = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+    audioCtx.decodeAudioData(bytes.buffer.slice(0)).then(buffer => {
+      const source = audioCtx.createBufferSource();
+      source.buffer = buffer;
+      const gainNode = audioCtx.createGain();
+      gainNode.gain.value = gain || 1.0;
+      source.connect(gainNode);
+      gainNode.connect(audioCtx.destination);
+      source.onended = resolve;
+      source.start();
+      // Store reference for stopping
+      source._gainNode = gainNode;
+      playBase64Wav._currentSource = source;
+    }).catch(err => {
+      // Fallback: play without gain processing via Audio element
+      const blob = new Blob([bytes], { type: 'audio/wav' });
+      const url = URL.createObjectURL(blob);
+      const audio = new Audio(url);
+      audio.volume = Math.min(gain || 1.0, 1.0);
+      audio.onended = () => { URL.revokeObjectURL(url); resolve(); };
+      audio.onerror = () => { URL.revokeObjectURL(url); reject(err); };
+      audio.play().catch(reject);
+      playBase64Wav._currentAudio = audio;
+    });
+  });
+}
+playBase64Wav._currentSource = null;
+playBase64Wav._currentAudio = null;
+
+function stopCurrentPlayback() {
+  try {
+    if (playBase64Wav._currentSource) { playBase64Wav._currentSource.stop(); playBase64Wav._currentSource = null; }
+    if (playBase64Wav._currentAudio) { playBase64Wav._currentAudio.pause(); playBase64Wav._currentAudio = null; }
+  } catch {}
+}
+
+// ── WebSocket ────────────────────────────────────────────────────────
+function connectWs() {
+  if (ws && ws.readyState <= 1) return;
+  try {
+    ws = new WebSocket(WS_URL);
+    ws.onopen = () => {
+      state.wsConnected = true;
+      updatePill('ws', 'on');
+    };
+    ws.onclose = () => {
+      state.wsConnected = false;
+      updatePill('ws', 'off');
+      setTimeout(connectWs, 3000);
+    };
+    ws.onerror = () => { ws.close(); };
+    ws.onmessage = (evt) => {
+      try {
+        const msg = JSON.parse(evt.data);
+        handleWsMessage(msg);
+      } catch {}
+    };
+  } catch { setTimeout(connectWs, 5000); }
+}
+
+function handleWsMessage(msg) {
+  if (msg.type === 'pipeline_state') {
+    state.pipelineState = msg.state || 'idle';
+    state.activeItem = msg.username ? { username: msg.username, queueItemId: msg.queueItemId, error: msg.error } : null;
+    if (msg.error) state.lastError = msg.error;
+    renderPipeline();
+  }
+  if (msg.type === 'speech_state') {
+    state.speaking = msg.state === 'speaking';
+    state.currentTtsJob = msg.state === 'speaking' ? { id: msg.jobId, text: msg.text } : null;
+    renderTts();
+  }
+  if (msg.type === 'tts_enqueued') {
+    // Track for session stats
+  }
+}
+
+// ── REST Polling ─────────────────────────────────────────────────────
+async function pollDashboard() {
+  try {
+    const r = await fetch(API + '/ui/dashboard?channelId=&limit=30&eventLimit=50');
+    if (!r.ok) throw new Error();
+    const d = await r.json();
+    state.backendOnline = true;
+    updatePill('backend', 'on');
+    if (d.summary) {
+      state.queueCounts = {
+        queued: Number(d.summary.queued)||0,
+        processing: Number(d.summary.processing)||0,
+        completed: Number(d.summary.completed)||0,
+        failed: Number(d.summary.failed)||0
+      };
+    }
+    if (d.moderationSummary) {
+      state.moderationCounts = {
+        allow: Number(d.moderationSummary.allow_count)||0,
+        review: Number(d.moderationSummary.review_count)||0,
+        block: Number(d.moderationSummary.block_count)||0
+      };
+    }
+    if (d.items) {
+      state.queueItems = d.items;
+      state.chatMessages = d.items.filter(i => i.message_text).slice(0, 50);
+    }
+    renderQueue();
+    renderChat();
+    renderModeration();
+  } catch {
+    state.backendOnline = false;
+    updatePill('backend', 'off');
+  }
+}
+
+async function pollTwitchStatus() {
+  try {
+    const r = await fetch(API + '/twitch/status');
+    if (!r.ok) throw new Error();
+    const d = await r.json();
+    state.twitchConnected = d.connected || false;
+    updatePill('twitch', d.connected ? 'on' : 'off');
+  } catch { updatePill('twitch', 'off'); }
+}
+
+async function pollTtsStatus() {
+  try {
+    const r = await fetch(TTS_URL + '/status', { signal: AbortSignal.timeout(3000) });
+    if (!r.ok) throw new Error();
+    const d = await r.json();
+    state.ttsOnline = d.online || false;
+    updatePill('tts', d.online ? (d.model_loaded ? 'on' : 'warn') : 'off');
+  } catch { state.ttsOnline = false; updatePill('tts', 'off'); }
+}
+
+async function pollEventLogs() {
+  try {
+    const r = await fetch(API + '/events/logs?limit=50');
+    if (!r.ok) return;
+    const d = await r.json();
+    if (d.events) {
+      state.recentBlocks = d.events.filter(e =>
+        e.event_type === 'MESSAGE_BLOCKED' || e.event_type === 'FILTER_BLOCKED'
+      ).slice(0, 10);
+      state.sessionBlockCount = state.recentBlocks.length;
+    }
+    renderModeration();
+  } catch {}
+}
+
+async function pollHistory() {
+  try {
+    const r = await fetch(API + '/ui/history?limit=20');
+    if (!r.ok) return;
+    const d = await r.json();
+    if (d.history) {
+      state.responseHistory = d.history;
+      renderHistory();
+    }
+  } catch {}
+}
+
+// ── Soundboard ───────────────────────────────────────────────────────
+async function loadSoundboard() {
+  try {
+    const r = await fetch('/sounds/manifest.json');
+    if (!r.ok) return;
+    state.clips = await r.json();
+    renderSoundboard();
+  } catch {}
+}
+
+function playSoundClip(clip) {
+  if (!audioCtx) audioCtx = new AudioContext();
+  fetch('/sounds/' + clip.file)
+    .then(r => r.arrayBuffer())
+    .then(buf => audioCtx.decodeAudioData(buf))
+    .then(decoded => {
+      const src = audioCtx.createBufferSource();
+      src.buffer = decoded;
+      src.connect(audioCtx.destination);
+      state.clipPlaying = clip.id;
+      renderSoundboard();
+      src.onended = () => { state.clipPlaying = null; renderSoundboard(); };
+      src.start();
+    })
+    .catch(() => {});
+}
+
+// ── Voice Samples ────────────────────────────────────────────────────
+
+const SAMPLE_TEXT = {
+  SAM: "Welcome to the show everyone. I am SAM, your AI co-host. Let us get into it.",
+  Jack_Podcast: "Hey folks, Jack here. Glad you could make it. Let us do this.",
+};
+
+const samplesCache = {}; // key: "voice:tone" → base64 audio
+let samplesAudio = null;
+let samplesInitialized = false;
+
+function samplesInit() {
+  if (samplesInitialized) return;
+  samplesInitialized = true;
+  samplesRender('samples-sam', 'SAM');
+  samplesRender('samples-jack', 'Jack_Podcast');
+}
+
+function samplesRender(containerId, voice) {
+  const el = document.getElementById(containerId);
+  el.innerHTML = Object.entries(TONES).map(([key, t]) => {
+    const cacheKey = voice + ':' + key;
+    const cached = samplesCache[cacheKey] ? 'cached' : '';
+    return `<div class="vs-card ${cached}" id="vs-${voice}-${key}" onclick="samplePlay('${voice}','${key}')">
+      <div class="vs-play">&#9654;</div>
+      <div class="vs-tone">${t.label}</div>
+      <div class="vs-params">Exag ${t.exaggeration} / CFG ${t.cfg_weight}</div>
+      <div class="vs-status" id="vs-st-${voice}-${key}">${cached ? 'Cached' : 'Click to generate'}</div>
+    </div>`;
+  }).join('');
+}
+
+async function samplePlay(voice, tone) {
+  // Stop any playing sample
+  samplesStop();
+
+  const cacheKey = voice + ':' + tone;
+  const t = TONES[tone];
+  const cardEl = document.getElementById('vs-' + voice + '-' + tone);
+  const statusEl = document.getElementById('vs-st-' + voice + '-' + tone);
+
+  // Generate if not cached
+  if (!samplesCache[cacheKey]) {
+    statusEl.textContent = 'Generating...';
+    try {
+      const res = await fetch(TTS_URL + '/speak', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          text: SAMPLE_TEXT[voice] || SAMPLE_TEXT.SAM,
+          voice_name: voice,
+          exaggeration: t.exaggeration,
+          cfg_weight: t.cfg_weight,
+        }),
+      });
+      const data = await res.json();
+      if (!data.audio_base64) throw new Error(data.detail || 'No audio');
+      samplesCache[cacheKey] = data.audio_base64;
+      cardEl.classList.add('cached');
+      statusEl.textContent = (data.duration_s?.toFixed(1) || '?') + 's';
+    } catch (err) {
+      statusEl.textContent = 'Error: ' + err.message;
+      return;
+    }
+  }
+
+  // Play with gain
+  document.querySelectorAll('.vs-card').forEach(c => c.classList.remove('playing'));
+  cardEl.classList.add('playing');
+
+  const gain = t.gain || 1.0;
+  playBase64Wav(samplesCache[cacheKey], gain).then(() => {
+    cardEl.classList.remove('playing');
+  }).catch(() => {
+    cardEl.classList.remove('playing');
+  });
+}
+
+function samplesStop() {
+  if (samplesAudio) {
+    samplesAudio.pause();
+    samplesAudio.currentTime = 0;
+    try { samplesAudio.onended(); } catch {}
+    samplesAudio = null;
+  }
+  document.querySelectorAll('.vs-card').forEach(c => c.classList.remove('playing'));
+}
+
+async function samplesGenerateAll() {
+  const btn = document.getElementById('btn-gen-samples');
+  const stopBtn = document.getElementById('btn-stop-samples');
+  const statusEl = document.getElementById('samples-status');
+  btn.disabled = true;
+  stopBtn.style.display = '';
+
+  const voices = ['SAM', 'Jack_Podcast'];
+  const toneKeys = Object.keys(TONES);
+  const total = voices.length * toneKeys.length;
+  let done = 0;
+  let aborted = false;
+
+  stopBtn.onclick = () => { aborted = true; };
+
+  for (const voice of voices) {
+    for (const tone of toneKeys) {
+      if (aborted) break;
+      const cacheKey = voice + ':' + tone;
+      if (samplesCache[cacheKey]) { done++; continue; }
+
+      const t = TONES[tone];
+      statusEl.textContent = `Generating ${voice} / ${t.label} (${done+1}/${total})...`;
+      const stEl = document.getElementById('vs-st-' + voice + '-' + tone);
+      if (stEl) stEl.textContent = 'Generating...';
+
+      try {
+        const res = await fetch(TTS_URL + '/speak', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            text: SAMPLE_TEXT[voice] || SAMPLE_TEXT.SAM,
+            voice_name: voice,
+            exaggeration: t.exaggeration,
+            cfg_weight: t.cfg_weight,
+          }),
+        });
+        const data = await res.json();
+        if (data.audio_base64) {
+          samplesCache[cacheKey] = data.audio_base64;
+          const cardEl = document.getElementById('vs-' + voice + '-' + tone);
+          if (cardEl) cardEl.classList.add('cached');
+          if (stEl) stEl.textContent = (data.duration_s?.toFixed(1) || '?') + 's';
+        }
+      } catch {}
+      done++;
+    }
+    if (aborted) break;
+  }
+
+  statusEl.textContent = aborted ? 'Stopped' : `Done: ${done}/${total} samples cached`;
+  btn.disabled = false;
+  stopBtn.style.display = 'none';
+}
+
+// ── Script Save / Load / Export ──────────────────────────────────────
+
+function saveScriptToFile() {
+  // Sync text from textareas
+  scriptLines.forEach(line => {
+    const el = document.getElementById('sl-text-' + line.id);
+    if (el) line.text = el.value;
+  });
+
+  const title = document.getElementById('script-title').value.trim() || 'Untitled Podcast';
+  const data = {
+    title,
+    version: 1,
+    createdAt: new Date().toISOString(),
+    lines: scriptLines.map(l => ({ voice: l.voice, tone: l.tone, text: l.text })),
+  };
+
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = title.replace(/[^a-zA-Z0-9]/g, '_').toLowerCase() + '.json';
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+function loadScriptFromFile(input) {
+  const file = input.files[0];
+  if (!file) return;
+
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    try {
+      const data = JSON.parse(e.target.result);
+      if (!data.lines || !Array.isArray(data.lines)) throw new Error('Invalid script format');
+
+      // Load title
+      document.getElementById('script-title').value = data.title || 'Untitled Podcast';
+
+      // Load lines
+      scriptLines = [];
+      scriptNextId = 1;
+      data.lines.forEach(l => {
+        scriptLines.push({
+          id: scriptNextId++,
+          voice: l.voice || 'SAM',
+          tone: l.tone || 'natural',
+          text: l.text || '',
+        });
+      });
+      renderScript();
+    } catch (err) {
+      alert('Failed to load script: ' + err.message);
+    }
+  };
+  reader.readAsText(file);
+  input.value = ''; // Reset so same file can be loaded again
+}
+
+async function exportPodcastAudio() {
+  // Sync text
+  scriptLines.forEach(line => {
+    const el = document.getElementById('sl-text-' + line.id);
+    if (el) line.text = el.value;
+  });
+
+  const lines = scriptLines.filter(l => l.text.trim());
+  if (lines.length === 0) { alert('No script lines to export'); return; }
+
+  const bar = document.getElementById('export-bar');
+  const statusEl = document.getElementById('export-status');
+  const progressEl = document.getElementById('export-progress');
+  const fillEl = document.getElementById('export-fill');
+  const btn = document.getElementById('btn-export');
+  bar.style.display = '';
+  btn.disabled = true;
+
+  const audioChunks = [];
+  const sampleRate = 24000;
+
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    const tone = TONES[line.tone] || TONES.natural;
+    const pct = Math.round(((i) / lines.length) * 100);
+    statusEl.textContent = `Generating line ${i+1}/${lines.length} (${line.voice === 'SAM' ? 'SAM' : 'JACK'})...`;
+    progressEl.textContent = pct + '%';
+    fillEl.style.width = pct + '%';
+
+    try {
+      const res = await fetch(TTS_URL + '/speak', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          text: line.text.trim(),
+          voice_name: line.voice,
+          exaggeration: tone.exaggeration,
+          cfg_weight: tone.cfg_weight,
+        }),
+      });
+      const data = await res.json();
+      if (!data.audio_base64) throw new Error('No audio');
+
+      // Decode base64 WAV to raw PCM
+      const binary = atob(data.audio_base64);
+      const bytes = new Uint8Array(binary.length);
+      for (let b = 0; b < binary.length; b++) bytes[b] = binary.charCodeAt(b);
+      audioChunks.push(bytes);
+
+      // Add 0.8s silence between lines
+      if (i < lines.length - 1) {
+        const silenceSamples = Math.round(sampleRate * 0.8);
+        const silenceBytes = 44 + silenceSamples * 2;
+        const silence = new Uint8Array(silenceBytes);
+        // Minimal WAV header for silence
+        const dv = new DataView(silence.buffer);
+        const writeStr = (off, s) => { for (let c = 0; c < s.length; c++) silence[off+c] = s.charCodeAt(c); };
+        writeStr(0, 'RIFF');
+        dv.setUint32(4, silenceBytes - 8, true);
+        writeStr(8, 'WAVE');
+        writeStr(12, 'fmt ');
+        dv.setUint32(16, 16, true);
+        dv.setUint16(20, 1, true);
+        dv.setUint16(22, 1, true);
+        dv.setUint32(24, sampleRate, true);
+        dv.setUint32(28, sampleRate * 2, true);
+        dv.setUint16(32, 2, true);
+        dv.setUint16(34, 16, true);
+        writeStr(36, 'data');
+        dv.setUint32(40, silenceSamples * 2, true);
+        audioChunks.push(silence);
+      }
+    } catch (err) {
+      statusEl.textContent = `Error on line ${i+1}: ${err.message}`;
+    }
+  }
+
+  statusEl.textContent = 'Packaging audio file...';
+  progressEl.textContent = '100%';
+  fillEl.style.width = '100%';
+
+  // Combine all WAV chunks into one downloadable file
+  // Each chunk is a complete WAV. We'll concatenate the PCM data and write a new header.
+  let totalPcmBytes = 0;
+  const pcmParts = [];
+  for (const chunk of audioChunks) {
+    // Find 'data' marker in WAV to extract PCM
+    let dataOffset = -1;
+    for (let j = 0; j < chunk.length - 4; j++) {
+      if (chunk[j] === 0x64 && chunk[j+1] === 0x61 && chunk[j+2] === 0x74 && chunk[j+3] === 0x61) {
+        dataOffset = j + 8; // skip 'data' + 4-byte size
+        const dataSize = new DataView(chunk.buffer, chunk.byteOffset).getUint32(j + 4, true);
+        pcmParts.push(chunk.slice(dataOffset, dataOffset + dataSize));
+        totalPcmBytes += dataSize;
+        break;
+      }
+    }
+  }
+
+  // Build final WAV
+  const finalSize = 44 + totalPcmBytes;
+  const final = new Uint8Array(finalSize);
+  const fdv = new DataView(final.buffer);
+  const ws = (off, s) => { for (let c = 0; c < s.length; c++) final[off+c] = s.charCodeAt(c); };
+  ws(0, 'RIFF');
+  fdv.setUint32(4, finalSize - 8, true);
+  ws(8, 'WAVE');
+  ws(12, 'fmt ');
+  fdv.setUint32(16, 16, true);
+  fdv.setUint16(20, 1, true);   // PCM
+  fdv.setUint16(22, 1, true);   // mono
+  fdv.setUint32(24, sampleRate, true);
+  fdv.setUint32(28, sampleRate * 2, true);
+  fdv.setUint16(32, 2, true);   // block align
+  fdv.setUint16(34, 16, true);  // bits per sample
+  ws(36, 'data');
+  fdv.setUint32(40, totalPcmBytes, true);
+
+  let offset = 44;
+  for (const part of pcmParts) {
+    final.set(part, offset);
+    offset += part.length;
+  }
+
+  // Download
+  const title = document.getElementById('script-title').value.trim() || 'podcast';
+  const blob = new Blob([final], { type: 'audio/wav' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = title.replace(/[^a-zA-Z0-9]/g, '_').toLowerCase() + '.wav';
+  a.click();
+  URL.revokeObjectURL(url);
+
+  statusEl.textContent = 'Export complete! File downloaded.';
+  btn.disabled = false;
+  setTimeout(() => { bar.style.display = 'none'; }, 5000);
+}
+
+// ── Voice Lab ────────────────────────────────────────────────────────
+
+const vlState = {
+  voices: [],
+  selectedVoice: 'SAM',
+  selectedTone: 'natural',
+  exaggeration: 0.50,
+  cfgWeight: 0.50,
+  testAudio: null,
+  initialized: false,
+  defaultTone: 'natural',
+};
+
+async function vlInit() {
+  if (!vlState.initialized) {
+    vlRenderPresets();
+    vlState.initialized = true;
+  }
+  await vlRefreshVoices();
+  vlUpdateSummary();
+}
+
+async function vlRefreshVoices() {
+  try {
+    const r = await fetch(TTS_URL + '/voices');
+    const d = await r.json();
+    vlState.voices = d.voices || [];
+    vlRenderVoices();
+  } catch { vlState.voices = []; vlRenderVoices(); }
+}
+
+function vlRenderVoices() {
+  const el = document.getElementById('vl-voice-list');
+  if (vlState.voices.length === 0) { el.innerHTML = '<div class="empty">No voices found. Is TTS server running?</div>'; return; }
+  el.innerHTML = vlState.voices.map(v => {
+    const isSam = v.name === 'SAM';
+    const sel = vlState.selectedVoice === v.name ? 'selected' : '';
+    const avClass = isSam ? 'sam-av' : 'jack-av';
+    const initial = v.name.charAt(0).toUpperCase();
+    return `<div class="vl-voice-card ${sel}" onclick="vlSelectVoice('${v.name}')">
+      <div class="vl-avatar ${avClass}">${initial}</div>
+      <div class="vl-info">
+        <div class="vl-name">${escHtml(v.name)}</div>
+        <div class="vl-desc">${escHtml(v.description || v.type || '')}</div>
+      </div>
+      <div class="vl-dur">${v.duration_s || '?'}s ref</div>
+    </div>`;
+  }).join('');
+}
+
+function vlSelectVoice(name) {
+  vlState.selectedVoice = name;
+  vlRenderVoices();
+  vlUpdateSummary();
+}
+
+function vlRenderPresets() {
+  const el = document.getElementById('vl-presets');
+  el.innerHTML = Object.entries(TONES).map(([key, t]) => {
+    const active = vlState.selectedTone === key ? 'active' : '';
+    return `<div class="vl-preset ${active}" onclick="vlSelectTone('${key}')">
+      <div class="vl-p-name">${t.label}</div>
+      <div class="vl-p-desc">Exag ${t.exaggeration} / CFG ${t.cfg_weight}</div>
+    </div>`;
+  }).join('');
+}
+
+function vlSelectTone(key) {
+  vlState.selectedTone = key;
+  const t = TONES[key];
+  if (t) {
+    vlState.exaggeration = t.exaggeration;
+    vlState.cfgWeight = t.cfg_weight;
+    document.getElementById('vl-exaggeration').value = Math.round(t.exaggeration * 100);
+    document.getElementById('vl-cfg').value = Math.round(t.cfg_weight * 100);
+    document.getElementById('vl-exag-val').textContent = t.exaggeration.toFixed(2);
+    document.getElementById('vl-cfg-val').textContent = t.cfg_weight.toFixed(2);
+  }
+  vlRenderPresets();
+  vlUpdateSummary();
+}
+
+function vlUpdateParam(el) {
+  const v = Number(el.value) / 100;
+  if (el.id === 'vl-exaggeration') {
+    vlState.exaggeration = v;
+    document.getElementById('vl-exag-val').textContent = v.toFixed(2);
+  } else {
+    vlState.cfgWeight = v;
+    document.getElementById('vl-cfg-val').textContent = v.toFixed(2);
+  }
+  // Deselect preset if manually tweaked
+  vlState.selectedTone = 'custom';
+  document.querySelectorAll('.vl-preset').forEach(p => p.classList.remove('active'));
+  vlUpdateSummary();
+}
+
+function vlUpdateSummary() {
+  document.getElementById('vl-sum-voice').textContent = vlState.selectedVoice;
+  const toneLabel = TONES[vlState.selectedTone]?.label || 'Custom';
+  document.getElementById('vl-sum-tone').textContent = toneLabel;
+  document.getElementById('vl-sum-exag').textContent = vlState.exaggeration.toFixed(2);
+  document.getElementById('vl-sum-cfg').textContent = vlState.cfgWeight.toFixed(2);
+}
+
+async function vlTestSpeak() {
+  const text = document.getElementById('vl-test-text').value.trim();
+  if (!text) { document.getElementById('vl-test-status').textContent = 'Type something first'; return; }
+
+  const btn = document.getElementById('vl-btn-test');
+  const stopBtn = document.getElementById('vl-btn-stop-test');
+  const statusEl = document.getElementById('vl-test-status');
+  btn.disabled = true;
+  btn.textContent = 'Generating...';
+  stopBtn.style.display = '';
+  statusEl.textContent = 'Sending to TTS server...';
+
+  try {
+    const t0 = Date.now();
+    const res = await fetch(TTS_URL + '/speak', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        text, voice_name: vlState.selectedVoice,
+        exaggeration: vlState.exaggeration, cfg_weight: vlState.cfgWeight,
+      }),
+    });
+    const data = await res.json();
+    if (!data.audio_base64) throw new Error(data.detail || 'No audio');
+
+    const genTime = ((Date.now() - t0) / 1000).toFixed(1);
+    statusEl.textContent = `Generated in ${genTime}s | Duration: ${data.duration_s?.toFixed(1) || '?'}s | Voice: ${vlState.selectedVoice}`;
+
+    const binary = atob(data.audio_base64);
+    const bytes = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+    const blob = new Blob([bytes], { type: 'audio/wav' });
+    const url = URL.createObjectURL(blob);
+    const audio = new Audio(url);
+    vlState.testAudio = audio;
+
+    // Animate wave bars
+    vlAnimateWave(true);
+    btn.textContent = 'Playing...';
+
+    audio.onended = () => {
+      vlState.testAudio = null;
+      vlAnimateWave(false);
+      btn.disabled = false;
+      btn.textContent = 'Test Voice';
+      stopBtn.style.display = 'none';
+      URL.revokeObjectURL(url);
+    };
+    audio.onerror = audio.onended;
+    audio.play();
+  } catch (err) {
+    statusEl.textContent = 'Error: ' + err.message;
+    btn.disabled = false;
+    btn.textContent = 'Test Voice';
+    stopBtn.style.display = 'none';
+    vlAnimateWave(false);
+  }
+}
+
+function vlStopTest() {
+  if (vlState.testAudio) {
+    vlState.testAudio.pause();
+    vlState.testAudio.currentTime = 0;
+    vlState.testAudio.onended();
+  }
+}
+
+let vlWaveInterval = null;
+function vlAnimateWave(on) {
+  const el = document.getElementById('vl-wave');
+  if (!on) {
+    clearInterval(vlWaveInterval);
+    vlWaveInterval = null;
+    el.innerHTML = '';
+    return;
+  }
+  const barCount = 24;
+  el.innerHTML = Array.from({length: barCount}, () => '<div class="bar" style="height:4px"></div>').join('');
+  vlWaveInterval = setInterval(() => {
+    const bars = el.querySelectorAll('.bar');
+    bars.forEach(b => { b.style.height = (4 + Math.random() * 28) + 'px'; });
+  }, 80);
+}
+
+function vlApplyToScript() {
+  scriptLines.forEach(line => {
+    line.voice = vlState.selectedVoice;
+    line.tone = vlState.selectedTone === 'custom' ? 'natural' : vlState.selectedTone;
+  });
+  renderScript();
+}
+
+function vlApplyToNew() {
+  vlState.defaultTone = vlState.selectedTone === 'custom' ? 'natural' : vlState.selectedTone;
+  // Update the TONES reference for custom if needed
+  document.getElementById('vl-test-status').textContent = 'Default set: ' + vlState.selectedVoice + ' / ' + (TONES[vlState.defaultTone]?.label || 'Custom');
+}
+
+// ── Script Editor ────────────────────────────────────────────────────
+
+const TONES = {
+  natural:   { label: 'Natural',   exaggeration: 0.50, cfg_weight: 0.50, gain: 1.0  },
+  calm:      { label: 'Calm',      exaggeration: 0.25, cfg_weight: 0.60, gain: 0.85 },
+  soft:      { label: 'Soft',      exaggeration: 0.15, cfg_weight: 0.75, gain: 0.7  },
+  warm:      { label: 'Warm',      exaggeration: 0.40, cfg_weight: 0.55, gain: 0.95 },
+  excited:   { label: 'Excited',   exaggeration: 0.80, cfg_weight: 0.30, gain: 1.3  },
+  loud:      { label: 'Loud',      exaggeration: 0.95, cfg_weight: 0.20, gain: 1.5  },
+  intense:   { label: 'Intense',   exaggeration: 1.00, cfg_weight: 0.15, gain: 1.6  },
+  whisper:   { label: 'Whisper',   exaggeration: 0.10, cfg_weight: 0.85, gain: 0.5  },
+  serious:   { label: 'Serious',   exaggeration: 0.35, cfg_weight: 0.60, gain: 1.0  },
+  playful:   { label: 'Playful',   exaggeration: 0.75, cfg_weight: 0.35, gain: 1.15 },
+  sarcastic: { label: 'Sarcastic', exaggeration: 0.65, cfg_weight: 0.40, gain: 1.05 },
+  dramatic:  { label: 'Dramatic',  exaggeration: 0.90, cfg_weight: 0.20, gain: 1.4  },
+};
+
+let scriptLines = [];
+let scriptNextId = 1;
+let scriptPlaying = false;
+let scriptAbort = false;
+let scriptAudio = null;
+
+function switchCenter(tab) {
+  const tabs = ['script','samples','voicelab','pipeline'];
+  tabs.forEach(t => {
+    const el = document.getElementById('center-' + t);
+    const btn = document.getElementById('tab-' + t);
+    if (el) el.style.display = t === tab ? '' : 'none';
+    if (btn) btn.classList.toggle('active', t === tab);
+  });
+  if (tab === 'voicelab') vlInit();
+  if (tab === 'samples') samplesInit();
+}
+
+function addScriptLine() {
+  const id = scriptNextId++;
+  scriptLines.push({ id, voice: 'SAM', tone: 'natural', text: '' });
+  renderScript();
+  // Focus the new textarea
+  setTimeout(() => {
+    const el = document.getElementById('sl-text-' + id);
+    if (el) el.focus();
+  }, 50);
+}
+
+function removeScriptLine(id) {
+  scriptLines = scriptLines.filter(l => l.id !== id);
+  renderScript();
+}
+
+function toggleLineVoice(id) {
+  const line = scriptLines.find(l => l.id === id);
+  if (!line) return;
+  line.voice = line.voice === 'SAM' ? 'Jack_Podcast' : 'SAM';
+  renderScript();
+}
+
+function updateLineTone(id, tone) {
+  const line = scriptLines.find(l => l.id === id);
+  if (line) line.tone = tone;
+}
+
+function updateLineText(id, text) {
+  const line = scriptLines.find(l => l.id === id);
+  if (line) line.text = text;
+}
+
+function clearScript() {
+  scriptLines = [];
+  scriptNextId = 1;
+  renderScript();
+}
+
+function renderScript() {
+  const container = document.getElementById('script-lines');
+  const empty = document.getElementById('script-empty');
+  if (scriptLines.length === 0) {
+    container.innerHTML = '';
+    empty.style.display = '';
+    return;
+  }
+  empty.style.display = 'none';
+
+  const toneOptions = Object.entries(TONES).map(([k, v]) => `<option value="${k}">${v.label}</option>`).join('');
+
+  container.innerHTML = scriptLines.map((line, idx) => {
+    const voiceClass = line.voice === 'SAM' ? 'sam' : 'jack';
+    const voiceLabel = line.voice === 'SAM' ? 'SAM' : 'JACK';
+    return `<div class="script-line" id="sl-${line.id}">
+      <div class="sl-header">
+        <span class="sl-num">${idx + 1}.</span>
+        <button class="sl-voice ${voiceClass}" onclick="toggleLineVoice(${line.id})">${voiceLabel}</button>
+        <select class="sl-tone" onchange="updateLineTone(${line.id}, this.value)">
+          ${toneOptions.replace(`value="${line.tone}"`, `value="${line.tone}" selected`)}
+        </select>
+        <button class="sl-remove" onclick="removeScriptLine(${line.id})">&times;</button>
+      </div>
+      <textarea class="sl-text" id="sl-text-${line.id}" rows="2"
+        placeholder="Write ${voiceLabel}'s line here..."
+        oninput="updateLineText(${line.id}, this.value)">${escHtml(line.text)}</textarea>
+      <div class="sl-status" id="sl-status-${line.id}"></div>
+    </div>`;
+  }).join('');
+}
+
+async function playScript() {
+  // Sync text from textareas before playing
+  scriptLines.forEach(line => {
+    const el = document.getElementById('sl-text-' + line.id);
+    if (el) line.text = el.value;
+  });
+
+  const lines = scriptLines.filter(l => l.text.trim());
+  if (lines.length === 0) return;
+
+  scriptPlaying = true;
+  scriptAbort = false;
+  document.getElementById('btn-play-script').style.display = 'none';
+  document.getElementById('btn-stop-script').style.display = '';
+
+  const indicator = document.getElementById('tts-indicator');
+  const label = document.getElementById('tts-label');
+  const ttsTxt = document.getElementById('tts-text');
+
+  for (let i = 0; i < lines.length; i++) {
+    if (scriptAbort) break;
+    const line = lines[i];
+    const tone = TONES[line.tone] || TONES.natural;
+    const lineEl = document.getElementById('sl-' + line.id);
+    const statusEl = document.getElementById('sl-status-' + line.id);
+
+    // Highlight current line
+    document.querySelectorAll('.script-line').forEach(el => el.classList.remove('playing'));
+    if (lineEl) lineEl.classList.add('playing');
+    if (statusEl) statusEl.textContent = 'Generating audio...';
+
+    // Update voice control zone
+    indicator.className = 'tts-indicator speaking';
+    const voiceLabel = line.voice === 'SAM' ? 'SAM' : 'JACK';
+    label.textContent = voiceLabel + ' - ' + (TONES[line.tone]?.label || 'Natural');
+    ttsTxt.textContent = line.text.slice(0, 120) + (line.text.length > 120 ? '...' : '');
+
+    try {
+      const res = await fetch(TTS_URL + '/speak', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          text: line.text.trim(),
+          voice_name: line.voice,
+          exaggeration: tone.exaggeration,
+          cfg_weight: tone.cfg_weight,
+        }),
+      });
+      const data = await res.json();
+      if (!data.audio_base64) throw new Error(data.detail || 'No audio returned');
+
+      if (scriptAbort) break;
+      if (statusEl) statusEl.textContent = 'Playing...';
+
+      // Decode and play
+      const binary = atob(data.audio_base64);
+      const bytes = new Uint8Array(binary.length);
+      for (let b = 0; b < binary.length; b++) bytes[b] = binary.charCodeAt(b);
+      const blob = new Blob([bytes], { type: 'audio/wav' });
+      const url = URL.createObjectURL(blob);
+
+      await new Promise((resolve, reject) => {
+        const audio = new Audio(url);
+        scriptAudio = audio;
+        audio.onended = () => { URL.revokeObjectURL(url); resolve(); };
+        audio.onerror = () => { URL.revokeObjectURL(url); reject(new Error('Playback error')); };
+        audio.play().catch(reject);
+      });
+
+      scriptAudio = null;
+      if (lineEl) lineEl.classList.remove('playing');
+      if (lineEl) lineEl.classList.add('done');
+      if (statusEl) statusEl.textContent = 'Done';
+    } catch (err) {
+      if (statusEl) statusEl.textContent = 'Error: ' + err.message;
+      if (lineEl) lineEl.classList.remove('playing');
+    }
+  }
+
+  // Reset
+  scriptPlaying = false;
+  scriptAbort = false;
+  scriptAudio = null;
+  indicator.className = 'tts-indicator';
+  label.textContent = 'Idle';
+  ttsTxt.textContent = '';
+  document.getElementById('btn-play-script').style.display = '';
+  document.getElementById('btn-stop-script').style.display = 'none';
+  document.querySelectorAll('.script-line').forEach(el => el.classList.remove('playing'));
+}
+
+function stopScript() {
+  scriptAbort = true;
+  if (scriptAudio) {
+    scriptAudio.pause();
+    scriptAudio.currentTime = 0;
+    try { scriptAudio.onended(); } catch {}
+  }
+}
+
+// ── Voice Control (Podcast Quick Speak) ──────────────────────────────
+function pickVoice(name) {
+  state.selectedVoice = name;
+  document.querySelectorAll('.voice-pick').forEach(b => b.classList.remove('active'));
+  const btn = document.getElementById('vp-' + name.toLowerCase().replace(/ /g,'_'));
+  if (btn) btn.classList.add('active');
+}
+
+async function quickSpeak() {
+  const text = document.getElementById('speak-text').value.trim();
+  if (!text) return;
+  const btn = document.getElementById('btn-speak');
+  const stopBtn = document.getElementById('btn-stop-speak');
+  btn.disabled = true;
+  btn.textContent = 'Generating...';
+  stopBtn.style.display = 'inline-block';
+
+  try {
+    const res = await fetch(TTS_URL + '/speak', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        text: text,
+        voice_name: state.selectedVoice,
+        exaggeration: 0.5,
+        cfg_weight: 0.5,
+      }),
+    });
+    const data = await res.json();
+    if (!data.ok && !data.audio_base64) throw new Error(data.detail || 'Synthesis failed');
+
+    const binary = atob(data.audio_base64);
+    const bytes = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+    const blob = new Blob([bytes], { type: 'audio/wav' });
+    const url = URL.createObjectURL(blob);
+    const audio = new Audio(url);
+    state.speakingAudio = audio;
+
+    const indicator = document.getElementById('tts-indicator');
+    const label = document.getElementById('tts-label');
+    const ttsTxt = document.getElementById('tts-text');
+    indicator.className = 'tts-indicator speaking';
+    label.textContent = state.selectedVoice + ' Speaking';
+    ttsTxt.textContent = text;
+    btn.textContent = 'Playing...';
+
+    audio.onended = () => {
+      state.speakingAudio = null;
+      indicator.className = 'tts-indicator';
+      label.textContent = 'Idle';
+      ttsTxt.textContent = '';
+      btn.disabled = false;
+      btn.textContent = 'Speak';
+      stopBtn.style.display = 'none';
+      URL.revokeObjectURL(url);
+    };
+    audio.onerror = audio.onended;
+    audio.play();
+  } catch (err) {
+    alert('TTS Error: ' + err.message);
+    btn.disabled = false;
+    btn.textContent = 'Speak';
+    stopBtn.style.display = 'none';
+  }
+}
+
+function stopSpeak() {
+  if (state.speakingAudio) {
+    state.speakingAudio.pause();
+    state.speakingAudio.currentTime = 0;
+    state.speakingAudio.onended();
+  }
+}
+
+// ── Actions ──────────────────────────────────────────────────────────
+async function skipTts() {
+  try { await fetch(API + '/tts/skip', { method: 'POST', headers: {'Content-Type':'application/json'}, body: '{}' }); } catch {}
+}
+
+function toggleMute() {
+  state.muted = !state.muted;
+  document.getElementById('btn-mute').textContent = state.muted ? 'Unmute' : 'Mute';
+}
+
+function toggleSettings() {
+  const d = document.getElementById('settings-drawer');
+  const o = document.getElementById('settings-overlay');
+  const isOpen = d.classList.contains('open');
+  d.classList.toggle('open');
+  o.classList.toggle('open');
+  if (!isOpen) loadSettings();
+}
+
+async function loadSettings() {
+  try {
+    const r = await fetch(API + '/ui/settings');
+    if (!r.ok) return;
+    const d = await r.json();
+    state.settings = d;
+    if (d.settings) {
+      document.getElementById('set-witty').value = d.settings.toneWitty || 7;
+      document.getElementById('set-flirt').value = d.settings.toneFlirtCap || 3;
+      document.getElementById('set-strict').value = d.settings.toneStrictness || 5;
+      document.getElementById('set-maxlen').value = d.settings.maxResponseLength || 420;
+      document.getElementById('set-autoreply').checked = d.settings.autoReply !== false;
+      document.getElementById('set-readaloud').checked = d.settings.readAloud !== false;
+      document.getElementById('set-paidfirst').checked = d.settings.paidFirst !== false;
+      // Update slider value displays
+      document.querySelectorAll('.sd-row input[type="range"]').forEach(s => {
+        const v = s.nextElementSibling; if (v) v.textContent = s.value;
+      });
+    }
+    document.getElementById('settings-rev').textContent = 'Revision: ' + (d.revisionNo || '--');
+  } catch {}
+
+  try {
+    const r = await fetch(API + '/ui/assignments?channelId=');
+    if (!r.ok) return;
+    const d = await r.json();
+    state.assignments = d.assignments || [];
+    renderAssignments();
+  } catch {}
+}
+
+async function settingsSave() {
+  const settings = {
+    toneWitty: Number(document.getElementById('set-witty').value),
+    toneFlirtCap: Number(document.getElementById('set-flirt').value),
+    toneStrictness: Number(document.getElementById('set-strict').value),
+    maxResponseLength: Number(document.getElementById('set-maxlen').value),
+    autoReply: document.getElementById('set-autoreply').checked,
+    readAloud: document.getElementById('set-readaloud').checked,
+    paidFirst: document.getElementById('set-paidfirst').checked,
+  };
+  try {
+    await fetch(API + '/ui/settings', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ settings }) });
+    loadSettings();
+  } catch {}
+}
+
+async function settingsUndo() {
+  try { await fetch(API + '/ui/settings/undo', { method:'POST', headers:{'Content-Type':'application/json'}, body:'{}' }); loadSettings(); } catch {}
+}
+
+async function settingsRedo() {
+  try { await fetch(API + '/ui/settings/redo', { method:'POST', headers:{'Content-Type':'application/json'}, body:'{}' }); loadSettings(); } catch {}
+}
+
+async function addAssignment() {
+  const user = document.getElementById('assign-user').value.trim();
+  const type = document.getElementById('assign-type').value;
+  if (!user) return;
+  try {
+    await fetch(API + '/ui/assignments', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ channelId: '', username: user, assignmentType: type }) });
+    document.getElementById('assign-user').value = '';
+    loadSettings();
+  } catch {}
+}
+
+// ── Report Generation ────────────────────────────────────────────────
+function generateReport() {
+  const duration = Math.round((Date.now() - new Date(state.sessionStartedAt).getTime()) / 60000);
+  const html = `<!DOCTYPE html><html><head><meta charset="UTF-8"/><title>SAM Session Report</title>
+<style>@import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700;900&family=Crimson+Text&family=JetBrains+Mono:wght@400;600&display=swap');
+:root{--bg:#0a0a0f;--card:#16161f;--border:#2a2a3a;--gold:#c9a84c;--text:#d4cfc4;--text-dim:#8a8578;--green:#27ae60;--red:#c0392b;--blue:#5b8dd9}
+*{box-sizing:border-box;margin:0;padding:0}body{background:var(--bg);color:var(--text);font-family:'Crimson Text',serif;padding:40px;max-width:900px;margin:0 auto}
+h1{font-family:'Cinzel',serif;color:var(--gold);font-size:28px;text-align:center;letter-spacing:3px;text-transform:uppercase;margin-bottom:8px}
+.sub{text-align:center;color:var(--text-dim);font-size:14px;font-style:italic;margin-bottom:32px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:32px}
+.s{background:var(--card);border:1px solid var(--border);border-radius:8px;padding:16px;text-align:center}
+.s .n{font-family:'Cinzel',serif;font-size:28px;font-weight:700;color:var(--gold)}
+.s .l{font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:2px;text-transform:uppercase;color:var(--text-dim)}
+.card{background:var(--card);border:1px solid var(--border);border-radius:8px;padding:16px;margin-bottom:16px}
+.card h3{font-family:'Cinzel',serif;font-size:14px;color:var(--gold);letter-spacing:1px;margin-bottom:10px}
+table{width:100%;border-collapse:collapse;font-size:14px}th{font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:1px;text-transform:uppercase;text-align:left;color:var(--gold);padding:8px;border-bottom:1px solid var(--border)}
+td{padding:8px;border-bottom:1px solid rgba(42,42,58,.5);color:var(--text-dim)}
+.footer{text-align:center;color:var(--text-dim);font-size:12px;margin-top:40px;font-style:italic}
+</style></head><body>
+<h1>Session Report</h1>
+<div class="sub">Generated ${new Date().toLocaleString()} &middot; Duration: ${duration} min</div>
+<div class="stats">
+<div class="s"><div class="n">${state.queueCounts.completed}</div><div class="l">Processed</div></div>
+<div class="s"><div class="n">${state.queueCounts.queued}</div><div class="l">Queued</div></div>
+<div class="s"><div class="n">${state.sessionBlockCount}</div><div class="l">Blocked</div></div>
+<div class="s"><div class="n">${state.queueCounts.failed}</div><div class="l">Failed</div></div>
+</div>
+<div class="card"><h3>Moderation Summary</h3>
+<table><tr><th>Metric</th><th>Count</th></tr>
+<tr><td>Allowed</td><td>${state.moderationCounts.allow}</td></tr>
+<tr><td>Review</td><td>${state.moderationCounts.review}</td></tr>
+<tr><td>Blocked</td><td>${state.moderationCounts.block}</td></tr></table></div>
+<div class="card"><h3>Recent Responses</h3>
+<table><tr><th>User</th><th>Response</th></tr>
+${state.responseHistory.slice(0,15).map(r => '<tr><td>' + (r.username||'--') + '</td><td>' + (r.final_output||'').slice(0,120) + '</td></tr>').join('')}
+</table></div>
+<div class="footer">SAM Studio Session Report &middot; EnginSam</div>
+</body></html>`;
+  const blob = new Blob([html], { type: 'text/html' });
+  window.open(URL.createObjectURL(blob), '_blank');
+}
+
+// ── Rendering ────────────────────────────────────────────────────────
+function updatePill(name, status) {
+  const el = document.getElementById('pill-' + name);
+  if (!el) return;
+  el.className = 'pill ' + status;
+}
+
+function renderQueue() {
+  document.getElementById('qc-queued').textContent = state.queueCounts.queued;
+  document.getElementById('qc-processing').textContent = state.queueCounts.processing;
+  document.getElementById('qc-completed').textContent = state.queueCounts.completed;
+  document.getElementById('qc-failed').textContent = state.queueCounts.failed;
+
+  const list = document.getElementById('queue-list');
+  const items = state.queueItems.filter(i => i.state !== 'COMPLETED' && !i.state?.startsWith('FAILED')).slice(0, 20);
+  if (items.length === 0) { list.innerHTML = '<div class="empty">Queue empty</div>'; return; }
+
+  list.innerHTML = items.map(i => {
+    const isPaid = Number(i.priority_tier) === 0;
+    const stateClass = (i.state||'').toLowerCase().replace('_','');
+    return `<div class="queue-item">
+      <div class="qi-header">
+        <span class="qi-user">@${i.username||'unknown'}</span>
+        <span class="qi-badge ${isPaid?'paid':'normal'}">${isPaid?'PAID':'CHAT'}</span>
+      </div>
+      <div class="qi-text">${escHtml(i.message_text||'')}</div>
+      <div class="qi-header" style="margin-top:4px">
+        <span class="qi-time">${fmtTime(i.created_at)}</span>
+        <span class="qi-badge ${stateClass}">${i.state||'--'}</span>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function renderPipeline() {
+  // Update stage highlights
+  const stageOrder = ['queued','processing','generated','moderated','posted','speaking','completed'];
+  const activeStage = state.pipelineState === 'thinking' ? 'processing' : state.pipelineState === 'speaking' ? 'speaking' : null;
+  document.querySelectorAll('.stage').forEach(el => {
+    el.classList.remove('active', 'done');
+    if (activeStage && el.dataset.stage === activeStage) el.classList.add('active');
+  });
+
+  // Update current state display
+  const stEl = document.getElementById('pc-state');
+  stEl.textContent = capitalize(state.pipelineState);
+  stEl.className = 'pc-state ' + state.pipelineState;
+  document.getElementById('pc-user').textContent = state.activeItem ? '@' + state.activeItem.username : '';
+  document.getElementById('pc-text').textContent = '';
+  const errEl = document.getElementById('pc-error');
+  if (state.lastError && state.pipelineState === 'failed') {
+    errEl.textContent = state.lastError;
+    errEl.style.display = 'block';
+  } else {
+    errEl.style.display = 'none';
+  }
+}
+
+function renderChat() {
+  const list = document.getElementById('chat-list');
+  const msgs = state.chatMessages.slice(0, 30);
+  if (msgs.length === 0) { list.innerHTML = '<div class="empty">Waiting for chat...</div>'; return; }
+  list.innerHTML = msgs.map(m => `<div class="chat-msg">
+    <div class="cm-meta"><span class="cm-user">@${m.username||'?'}</span> &middot; ${fmtTime(m.created_at)}</div>
+    <div class="cm-text">${escHtml(m.message_text||'')}</div>
+  </div>`).join('');
+}
+
+function renderTts() {
+  const ind = document.getElementById('tts-indicator');
+  const lbl = document.getElementById('tts-label');
+  const txt = document.getElementById('tts-text');
+  if (state.speaking && state.currentTtsJob) {
+    ind.className = 'tts-indicator speaking';
+    lbl.textContent = 'Speaking';
+    txt.textContent = state.currentTtsJob.text || '';
+  } else {
+    ind.className = 'tts-indicator';
+    lbl.textContent = 'Idle';
+    txt.textContent = '';
+  }
+}
+
+function renderSoundboard() {
+  const grid = document.getElementById('sb-grid');
+  if (state.clips.length === 0) { grid.innerHTML = '<div class="empty">No clips loaded</div>'; return; }
+  grid.innerHTML = state.clips.map(c => `<div class="sb-btn ${state.clipPlaying===c.id?'playing':''}" onclick="playSoundClip(${JSON.stringify(c).replace(/"/g,'&quot;')})">
+    <div class="sb-icon">${c.icon||'&#9835;'}</div>
+    <div class="sb-name">${escHtml(c.name)}</div>
+  </div>`).join('');
+}
+
+function renderModeration() {
+  document.getElementById('mod-block-count').textContent = state.sessionBlockCount;
+  const list = document.getElementById('mod-list');
+  if (state.recentBlocks.length === 0) { list.innerHTML = '<div class="empty">No blocks</div>'; return; }
+  list.innerHTML = state.recentBlocks.slice(0, 8).map(b => {
+    const ctx = typeof b.context_json === 'string' ? JSON.parse(b.context_json || '{}') : (b.context_json || {});
+    return `<div class="mod-item">
+      <span class="mi-badge">BLOCK</span>
+      <span class="mi-user">${ctx.username || '?'}</span>
+      <span class="mi-reason">${ctx.reason || ctx.reasons?.join(', ') || b.event_type}</span>
+    </div>`;
+  }).join('');
+}
+
+function renderHistory() {
+  const list = document.getElementById('history-list');
+  if (state.responseHistory.length === 0) { list.innerHTML = '<div class="empty">No responses yet</div>'; return; }
+  list.innerHTML = state.responseHistory.slice(0, 15).map(r => `<div class="ph-item">
+    <span class="ph-time">${fmtTime(r.posted_at)}</span>
+    <span class="ph-user">@${r.username||'?'}</span>
+    <span class="ph-msg">${escHtml(r.final_output||'')}</span>
+  </div>`).join('');
+}
+
+function renderAssignments() {
+  const list = document.getElementById('assignment-list');
+  if (state.assignments.length === 0) { list.innerHTML = '<div class="empty">No assignments</div>'; return; }
+  list.innerHTML = state.assignments.map(a => `<div class="assignment-item">
+    <span class="ai-user">@${a.username}</span>
+    <span class="ai-type ${(a.assignment_type||'').toLowerCase()}">${a.assignment_type}</span>
+  </div>`).join('');
+}
+
+// ── Helpers ──────────────────────────────────────────────────────────
+function escHtml(s) { const d=document.createElement('div'); d.textContent=s; return d.innerHTML; }
+function fmtTime(iso) { if(!iso)return'--'; const d=new Date(iso); return d.toLocaleTimeString('en-US',{hour12:false,hour:'2-digit',minute:'2-digit',second:'2-digit'}); }
+function capitalize(s) { return s ? s.charAt(0).toUpperCase() + s.slice(1) : ''; }
+
+// ── Boot ─────────────────────────────────────────────────────────────
+connectWs();
+pollDashboard();
+pollTwitchStatus();
+pollTtsStatus();
+loadSoundboard();
+pollHistory();
+pollEventLogs();
+
+setInterval(pollDashboard, 4000);
+setInterval(pollTwitchStatus, 10000);
+setInterval(pollTtsStatus, 15000);
+setInterval(pollEventLogs, 8000);
+setInterval(pollHistory, 6000);
+</script>
+</body>
+</html>

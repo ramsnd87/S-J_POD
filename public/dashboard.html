@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sam Operator Dashboard</title>
+  <style>
+    :root {
+      --bg: #eef4fb;
+      --card: #ffffff;
+      --line: #d7e2ee;
+      --text: #1b2633;
+      --muted: #4f6174;
+      --accent: #0b63b6;
+      --good: #166534;
+      --warn: #92400e;
+      --critical: #b42318;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+      background: linear-gradient(180deg, #e8f1fb, var(--bg));
+      color: var(--text);
+    }
+    .wrap {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 20px 14px 28px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 14px;
+      margin-top: 12px;
+    }
+    h1, h2, h3 { margin: 0 0 10px; }
+    h1 { font-size: 1.6rem; }
+    h2 { font-size: 1.1rem; margin-top: 6px; }
+    p { margin: 6px 0; color: var(--muted); }
+    .row {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+    }
+    @media (min-width: 920px) {
+      .row { grid-template-columns: 1fr 1fr; }
+    }
+    label { display: block; font-size: 0.9rem; margin-bottom: 4px; color: var(--muted); }
+    input {
+      width: 100%;
+      padding: 8px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+    }
+    .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    button {
+      border: 1px solid #c7d9ee;
+      background: #f4f9ff;
+      color: #123150;
+      padding: 8px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: 600;
+    }
+    button.primary { background: #0b63b6; color: #fff; border-color: #0b63b6; }
+    .state {
+      margin-top: 8px;
+      padding: 8px 10px;
+      border-radius: 8px;
+      background: #f8fbff;
+      border: 1px solid var(--line);
+      font-size: 0.92rem;
+    }
+    .good { color: var(--good); font-weight: 700; }
+    .warn { color: var(--warn); font-weight: 700; }
+    .critical { color: var(--critical); font-weight: 700; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 8px;
+      font-size: 0.9rem;
+    }
+    th, td {
+      border: 1px solid var(--line);
+      text-align: left;
+      padding: 7px;
+      vertical-align: top;
+    }
+    th { background: #f6fafe; }
+    code {
+      background: #f4f7fb;
+      border: 1px solid #dfe7f0;
+      border-radius: 5px;
+      padding: 1px 4px;
+    }
+    .mono {
+      font-family: Consolas, "Courier New", monospace;
+      font-size: 0.82rem;
+    }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <section class="card">
+      <h1>Sam Operator Dashboard</h1>
+      <p>Phase 1 control surface for Twitch connection, queue visibility, moderation health, and event logs.</p>
+      <div class="actions">
+        <a href="/ai-room.html" style="text-decoration:none;">
+          <button type="button">Open AI Collaboration Room</button>
+        </a>
+        <a href="/productivity.html" style="text-decoration:none;">
+          <button type="button">Open Productivity Console</button>
+        </a>
+      </div>
+    </section>
+
+    <section class="row">
+      <article class="card">
+        <h2>Twitch Connection</h2>
+        <label for="channelId">Channel ID (queue filter)</label>
+        <input id="channelId" value="" placeholder="example: your_channel_name" />
+
+        <label for="connectChannel" style="margin-top:10px;">Connect Channel (optional override)</label>
+        <input id="connectChannel" value="" placeholder="example: your_channel_name" />
+
+        <div class="actions">
+          <button class="primary" id="btnConnect">Connect Twitch</button>
+          <button id="btnDisconnect">Disconnect Twitch</button>
+          <button id="btnStatus">Refresh Status</button>
+        </div>
+
+        <div class="state" id="twitchState">Status: loading...</div>
+      </article>
+
+      <article class="card">
+        <h2>Sam Model</h2>
+        <p>Current VRM path configured for Sam:</p>
+        <div class="state" id="vrmPath">Loading...</div>
+        <p>
+          Note: browser preview of local <code>.vrm</code> files requires a dedicated 3D loader pipeline.
+          This dashboard currently shows the configured model path for backend/runtime use.
+        </p>
+        <div class="state" id="speakingState">Speaking State: idle</div>
+      </article>
+    </section>
+
+    <section class="card">
+      <h2>Queue Snapshot</h2>
+      <div class="actions">
+        <button class="primary" id="btnRefreshQueue">Refresh Queue</button>
+      </div>
+      <div class="state" id="queueSummary">Summary: n/a</div>
+      <table>
+        <thead>
+          <tr>
+            <th>Arrival</th>
+            <th>Priority</th>
+            <th>Type</th>
+            <th>Moderation</th>
+            <th>User</th>
+            <th>Message</th>
+            <th>State</th>
+          </tr>
+        </thead>
+        <tbody id="queueBody"></tbody>
+      </table>
+    </section>
+
+    <section class="card">
+      <h2>Moderation + Event Logs</h2>
+      <div class="state" id="moderationSummary">Moderation: n/a</div>
+      <table>
+        <thead>
+          <tr>
+            <th>Time</th>
+            <th>Severity</th>
+            <th>Type</th>
+            <th>Component</th>
+            <th>Details</th>
+          </tr>
+        </thead>
+        <tbody id="eventBody"></tbody>
+      </table>
+    </section>
+  </main>
+
+  <script>
+    function escapeHtml(value) {
+      return String(value || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/\"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    async function callApi(url, options) {
+      const res = await fetch(url, options);
+      const json = await res.json();
+      if (!res.ok || json.ok === false) {
+        throw new Error(json.error || `Request failed: ${res.status}`);
+      }
+      return json;
+    }
+
+    function setTwitchState(status) {
+      const el = document.getElementById("twitchState");
+      const connected = status.connected === true;
+      const text = [
+        `Connected: ${connected ? "yes" : "no"}`,
+        `Channel: ${status.channel || "-"}`,
+        `Last Message: ${status.lastMessageAt || "-"}`,
+        `Last Error: ${status.lastError || "-"}`,
+      ].join(" | ");
+      el.innerHTML = `<span class="${connected ? "good" : "warn"}">${connected ? "LIVE" : "OFFLINE"}</span> - ${escapeHtml(text)}`;
+    }
+
+    function renderQueue(items) {
+      const body = document.getElementById("queueBody");
+      body.innerHTML = "";
+      if (!items || items.length === 0) {
+        body.innerHTML = '<tr><td colspan="7">No queue items yet.</td></tr>';
+        return;
+      }
+
+      for (const item of items) {
+        const tr = document.createElement("tr");
+        const moderation = item.moderation_reason
+          ? `${item.moderation_status} (${item.moderation_reason})`
+          : item.moderation_status || "ALLOW";
+        tr.innerHTML = `
+          <td>${escapeHtml(item.arrival_seq)}</td>
+          <td>${escapeHtml(item.priority_tier)}</td>
+          <td>${escapeHtml(item.message_type)}</td>
+          <td>${escapeHtml(moderation)}</td>
+          <td>${escapeHtml(item.username)}</td>
+          <td>${escapeHtml(item.message_text || "")}</td>
+          <td>${escapeHtml(item.state)}</td>
+        `;
+        body.appendChild(tr);
+      }
+    }
+
+    function renderEvents(events) {
+      const body = document.getElementById("eventBody");
+      body.innerHTML = "";
+      if (!events || events.length === 0) {
+        body.innerHTML = '<tr><td colspan="5">No events yet.</td></tr>';
+        return;
+      }
+
+      for (const event of events) {
+        const tr = document.createElement("tr");
+        let detailText = "";
+        if (event.context_json) {
+          try {
+            detailText = JSON.stringify(event.context_json);
+          } catch (_error) {
+            detailText = String(event.context_json);
+          }
+        }
+
+        tr.innerHTML = `
+          <td>${escapeHtml(event.created_at)}</td>
+          <td>${escapeHtml(event.severity)}</td>
+          <td>${escapeHtml(event.event_type)}</td>
+          <td>${escapeHtml(event.component)}</td>
+          <td class="mono">${escapeHtml(detailText)}</td>
+        `;
+        body.appendChild(tr);
+      }
+    }
+
+    async function refreshStatus() {
+      const data = await callApi("/api/twitch/status");
+      setTwitchState(data.status);
+    }
+
+    async function refreshQueue() {
+      const channelId = document.getElementById("channelId").value.trim();
+      if (!channelId) {
+        alert("Enter Channel ID first.");
+        return;
+      }
+
+      const data = await callApi(`/api/ui/dashboard?channelId=${encodeURIComponent(channelId)}&limit=30&eventLimit=30`);
+      document.getElementById("vrmPath").textContent = data.sam?.vrmPath || "Not configured";
+      document.getElementById("speakingState").textContent = `Speaking State: ${data.speakingState || "idle"}`;
+      document.getElementById("queueSummary").textContent =
+        `Summary - queued: ${data.summary?.queued || 0}, processing: ${data.summary?.processing || 0}, completed: ${data.summary?.completed || 0}, failed: ${data.summary?.failed || 0}`;
+      document.getElementById("moderationSummary").textContent =
+        `Moderation - allow: ${data.moderationSummary?.allow_count || 0}, review: ${data.moderationSummary?.review_count || 0}, block: ${data.moderationSummary?.block_count || 0}`;
+      renderQueue(data.items || []);
+      renderEvents(data.events || []);
+      setTwitchState(data.twitch || {});
+    }
+
+    document.getElementById("btnConnect").addEventListener("click", async () => {
+      try {
+        const channel = document.getElementById("connectChannel").value.trim();
+        const body = channel ? { channel } : {};
+        const data = await callApi("/api/twitch/connect", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(body),
+        });
+        setTwitchState(data.status);
+      } catch (error) {
+        alert(error.message);
+      }
+    });
+
+    document.getElementById("btnDisconnect").addEventListener("click", async () => {
+      try {
+        const data = await callApi("/api/twitch/disconnect", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({}),
+        });
+        setTwitchState(data.status);
+      } catch (error) {
+        alert(error.message);
+      }
+    });
+
+    document.getElementById("btnStatus").addEventListener("click", async () => {
+      try {
+        await refreshStatus();
+      } catch (error) {
+        alert(error.message);
+      }
+    });
+
+    document.getElementById("btnRefreshQueue").addEventListener("click", async () => {
+      try {
+        await refreshQueue();
+      } catch (error) {
+        alert(error.message);
+      }
+    });
+
+    (async function init() {
+      try {
+        await refreshStatus();
+      } catch (_error) {
+        // Keep page usable even if API is not up yet.
+      }
+    })();
+  </script>
+</body>
+</html>

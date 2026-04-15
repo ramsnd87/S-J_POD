@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sam Productivity Console</title>
+  <style>
+    :root {
+      --bg: #f3efe6;
+      --card: rgba(255, 255, 252, 0.96);
+      --line: rgba(97, 78, 49, 0.18);
+      --text: #1f1a14;
+      --muted: #6e6253;
+      --accent: #8d4a18;
+      --good: #166534;
+      --warn: #a16207;
+      --shadow: 0 22px 52px rgba(44, 28, 11, 0.12);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Georgia, "Times New Roman", serif;
+      color: var(--text);
+      background: linear-gradient(180deg, #eadcc7 0%, #f3ede4 45%, #f7f3ec 100%);
+    }
+    .wrap { max-width: 1320px; margin: 0 auto; padding: 24px 16px 40px; }
+    .hero, .card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 20px;
+      box-shadow: var(--shadow);
+    }
+    .hero, .card { padding: 18px; }
+    h1, h2, h3 { margin: 0 0 10px; }
+    h1 { font-size: clamp(2rem, 4vw, 3rem); line-height: 0.95; }
+    p { margin: 6px 0; color: var(--muted); }
+    .meta, .actions { display: flex; flex-wrap: wrap; gap: 10px; }
+    .meta { margin-top: 12px; }
+    .pill {
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      padding: 7px 11px;
+      background: rgba(255,255,255,0.85);
+      font-size: 0.88rem;
+    }
+    .layout, .grid-2, .grid-3 { display: grid; gap: 16px; }
+    .layout { grid-template-columns: 1.1fr 0.9fr; margin-top: 16px; }
+    .grid-2 { grid-template-columns: 1fr 1fr; }
+    .grid-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    label { display:block; margin-bottom: 6px; color: var(--muted); font-size: 0.9rem; }
+    input, select, textarea {
+      width: 100%;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 10px 12px;
+      font: inherit;
+      background: #fff;
+      color: var(--text);
+    }
+    textarea { min-height: 92px; resize: vertical; }
+    button {
+      border: 1px solid var(--accent);
+      border-radius: 999px;
+      background: var(--accent);
+      color: #fff8f2;
+      padding: 10px 16px;
+      cursor: pointer;
+      font: inherit;
+    }
+    button.secondary {
+      background: transparent;
+      color: var(--accent);
+    }
+    .list { display: grid; gap: 10px; margin-top: 12px; max-height: 560px; overflow: auto; }
+    .entry {
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: rgba(255,255,255,0.8);
+      padding: 12px;
+    }
+    .entry-meta { color: var(--muted); font-size: 0.82rem; margin-top: 4px; }
+    .status-connected { color: var(--good); }
+    .status-disconnected { color: var(--warn); }
+    .empty { color: var(--muted); font-style: italic; }
+    .mono { font-family: Consolas, "Courier New", monospace; font-size: 0.82rem; }
+    @media (max-width: 1100px) {
+      .layout, .grid-2, .grid-3 { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <section class="hero">
+      <h1>Sam Productivity Console</h1>
+      <p>Connect Google or Microsoft, sync recent email, review upcoming meetings, and create new events.</p>
+      <div class="meta">
+        <span class="pill" id="connectionStatus">Status: loading...</span>
+        <span class="pill" id="providerLabel">Provider: -</span>
+        <span class="pill" id="lastSyncLabel">Last Sync: -</span>
+        <a class="pill" href="/dashboard.html" style="text-decoration:none; color:inherit;">Operator Dashboard</a>
+      </div>
+    </section>
+
+    <section class="layout">
+      <div class="grid-2">
+        <article class="card">
+          <h2>Connect Account</h2>
+          <label for="provider">Provider</label>
+          <select id="provider">
+            <option value="google">Google Gmail + Calendar</option>
+            <option value="microsoft">Microsoft Outlook + Calendar</option>
+          </select>
+          <label for="accountLabel" style="margin-top:10px;">Account Label</label>
+          <input id="accountLabel" placeholder="Personal inbox, work mailbox, etc." />
+          <label for="calendarId" style="margin-top:10px;">Calendar ID</label>
+          <input id="calendarId" value="primary" />
+          <label for="accessToken" style="margin-top:10px;">Access Token</label>
+          <textarea id="accessToken" placeholder="Paste a valid Google or Microsoft access token here."></textarea>
+          <div class="actions" style="margin-top:12px;">
+            <button id="connectAccount">Save Connection</button>
+            <button class="secondary" id="disconnectAccount">Disconnect</button>
+            <button class="secondary" id="syncWorkspace">Sync Inbox + Schedule</button>
+          </div>
+          <p class="mono">Tokens are stored locally in the backend state file so this stays local-first.</p>
+        </article>
+
+        <article class="card">
+          <h2>Create Meeting</h2>
+          <label for="meetingTitle">Title</label>
+          <input id="meetingTitle" placeholder="Team sync with Sam" />
+          <div class="grid-2">
+            <div>
+              <label for="meetingStart">Start</label>
+              <input id="meetingStart" type="datetime-local" />
+            </div>
+            <div>
+              <label for="meetingEnd">End</label>
+              <input id="meetingEnd" type="datetime-local" />
+            </div>
+          </div>
+          <label for="meetingLocation" style="margin-top:10px;">Location / Link</label>
+          <input id="meetingLocation" placeholder="Zoom, Teams, office, phone" />
+          <label for="meetingAttendees" style="margin-top:10px;">Attendees</label>
+          <textarea id="meetingAttendees" placeholder="one@example.com, two@example.com"></textarea>
+          <label for="meetingDescription" style="margin-top:10px;">Description</label>
+          <textarea id="meetingDescription" placeholder="Agenda, prep notes, or summary."></textarea>
+          <div class="actions" style="margin-top:12px;">
+            <button id="createMeeting">Create Meeting</button>
+          </div>
+        </article>
+      </div>
+
+      <div class="grid-2">
+        <article class="card">
+          <h2>Recent Email</h2>
+          <div class="list" id="emailList"></div>
+        </article>
+        <article class="card">
+          <h2>Upcoming Meetings</h2>
+          <div class="list" id="meetingList"></div>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    function escapeHtml(value) {
+      return String(value || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+    }
+
+    async function callApi(url, options) {
+      const response = await fetch(url, options);
+      const json = await response.json();
+      if (!response.ok || json.ok === false) {
+        throw new Error(json.error || `Request failed: ${response.status}`);
+      }
+      return json;
+    }
+
+    function toIsoFromLocal(value) {
+      return value ? new Date(value).toISOString() : "";
+    }
+
+    function renderEmails(emails) {
+      const root = document.getElementById("emailList");
+      root.innerHTML = emails.length > 0 ? emails.map((email) => `
+        <div class="entry">
+          <h3>${escapeHtml(email.subject || "(no subject)")}</h3>
+          <div class="entry-meta">${escapeHtml(email.from || "Unknown sender")} | ${escapeHtml(email.receivedAt || "-")}</div>
+          <p>${escapeHtml(email.snippet || "")}</p>
+        </div>
+      `).join("") : '<div class="empty">No synced email yet.</div>';
+    }
+
+    function renderMeetings(meetings) {
+      const root = document.getElementById("meetingList");
+      root.innerHTML = meetings.length > 0 ? meetings.map((meeting) => `
+        <div class="entry">
+          <h3>${escapeHtml(meeting.title || "(untitled meeting)")}</h3>
+          <div class="entry-meta">${escapeHtml(meeting.start || "-")} to ${escapeHtml(meeting.end || "-")}</div>
+          <p>${escapeHtml(meeting.location || "No location set.")}</p>
+          ${meeting.attendees && meeting.attendees.length > 0 ? `<div class="entry-meta">Attendees: ${escapeHtml(meeting.attendees.join(", "))}</div>` : ""}
+          <div class="entry-meta">Source: ${escapeHtml(meeting.provider || "manual")}</div>
+        </div>
+      `).join("") : '<div class="empty">No meetings scheduled yet.</div>';
+    }
+
+    function renderState(state) {
+      const connection = state.connection || {};
+      document.getElementById("connectionStatus").innerHTML = `Status: <span class="status-${escapeHtml(connection.status || "disconnected")}">${escapeHtml(connection.status || "disconnected")}</span>`;
+      document.getElementById("providerLabel").textContent = `Provider: ${connection.provider || "-"}`;
+      document.getElementById("lastSyncLabel").textContent = `Last Sync: ${connection.lastSyncedAt || "-"}`;
+      document.getElementById("provider").value = connection.provider || "google";
+      document.getElementById("accountLabel").value = connection.accountLabel || "";
+      document.getElementById("calendarId").value = connection.calendarId || "primary";
+      document.getElementById("accessToken").value = "";
+    }
+
+    async function loadWorkspace() {
+      const data = await callApi("/api/productivity");
+      renderState(data.state);
+      renderEmails(data.emails || []);
+      renderMeetings(data.meetings || []);
+    }
+
+    document.getElementById("connectAccount").addEventListener("click", async () => {
+      try {
+        await callApi("/api/productivity/connect", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            provider: document.getElementById("provider").value,
+            accountLabel: document.getElementById("accountLabel").value.trim(),
+            calendarId: document.getElementById("calendarId").value.trim() || "primary",
+            accessToken: document.getElementById("accessToken").value.trim(),
+          }),
+        });
+        await loadWorkspace();
+      } catch (error) {
+        alert(error.message);
+      }
+    });
+
+    document.getElementById("disconnectAccount").addEventListener("click", async () => {
+      try {
+        await callApi("/api/productivity/disconnect", { method: "POST" });
+        await loadWorkspace();
+      } catch (error) {
+        alert(error.message);
+      }
+    });
+
+    document.getElementById("syncWorkspace").addEventListener("click", async () => {
+      try {
+        const data = await callApi("/api/productivity/sync", { method: "POST" });
+        renderState(data.state);
+        renderEmails(data.emails || []);
+        renderMeetings(data.meetings || []);
+      } catch (error) {
+        alert(error.message);
+      }
+    });
+
+    document.getElementById("createMeeting").addEventListener("click", async () => {
+      try {
+        await callApi("/api/productivity/meetings", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            title: document.getElementById("meetingTitle").value.trim(),
+            start: toIsoFromLocal(document.getElementById("meetingStart").value),
+            end: toIsoFromLocal(document.getElementById("meetingEnd").value),
+            location: document.getElementById("meetingLocation").value.trim(),
+            attendees: document.getElementById("meetingAttendees").value.trim(),
+            description: document.getElementById("meetingDescription").value.trim(),
+          }),
+        });
+        document.getElementById("meetingTitle").value = "";
+        document.getElementById("meetingStart").value = "";
+        document.getElementById("meetingEnd").value = "";
+        document.getElementById("meetingLocation").value = "";
+        document.getElementById("meetingAttendees").value = "";
+        document.getElementById("meetingDescription").value = "";
+        await loadWorkspace();
+      } catch (error) {
+        alert(error.message);
+      }
+    });
+
+    loadWorkspace().catch((error) => {
+      alert(error.message);
+    });
+  </script>
+</body>
+</html>

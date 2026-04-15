@@ -1,0 +1,9 @@
+node_modules/
+tools/
+.env
+*.log
+*.err.log
+*.out.log
+data/collab-room-state.json
+data/productivity-state.json
+data/sam-conversation-history.json
